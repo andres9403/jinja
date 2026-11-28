@@ -1,0 +1,77 @@
+# HEAD 1520688 (base 3.1.6), src/ unmodified: 0 changed files
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-8.3.4, pluggy-1.5.0 -- /home/andresfel9403/jinja/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/andresfel9403/jinja
+configfile: pyproject.toml
+collecting ... collected 9 items
+
+tests/test_issue_2069.py::test_repro_reporter_example FAILED             [ 11%]
+tests/test_issue_2069.py::test_repro_minimal_if_else FAILED              [ 22%]
+tests/test_issue_2069.py::test_repro_multiple_elif_all_set FAILED        [ 33%]
+tests/test_issue_2069.py::test_repro_block_set_in_all_branches FAILED    [ 44%]
+tests/test_issue_2069.py::test_control_set_only_in_if_branch PASSED      [ 55%]
+tests/test_issue_2069.py::test_control_if_elif_without_else PASSED       [ 66%]
+tests/test_issue_2069.py::test_control_one_branch_missing_set PASSED     [ 77%]
+tests/test_issue_2069.py::test_control_read_inside_branch_before_set PASSED [ 88%]
+tests/test_issue_2069.py::test_control_read_before_if_block PASSED       [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_repro_reporter_example __________________________
+tests/test_issue_2069.py:36: in test_repro_reporter_example
+    assert undeclared(env, source) == {"control"}
+E   AssertionError: assert {'control', 'output'} == {'control'}
+E     
+E     Extra items in the left set:
+E     'output'
+E     
+E     Full diff:
+E       {
+E           'control',
+E     +     'output',
+E       }
+__________________________ test_repro_minimal_if_else __________________________
+tests/test_issue_2069.py:42: in test_repro_minimal_if_else
+    assert undeclared(env, source) == {"c"}
+E   AssertionError: assert {'c', 'o'} == {'c'}
+E     
+E     Extra items in the left set:
+E     'o'
+E     
+E     Full diff:
+E       {
+E           'c',
+E     +     'o',
+E       }
+_______________________ test_repro_multiple_elif_all_set _______________________
+tests/test_issue_2069.py:54: in test_repro_multiple_elif_all_set
+    assert undeclared(env, source) == {"c"}
+E   AssertionError: assert {'c', 'o'} == {'c'}
+E     
+E     Extra items in the left set:
+E     'o'
+E     
+E     Full diff:
+E       {
+E           'c',
+E     +     'o',
+E       }
+_____________________ test_repro_block_set_in_all_branches _____________________
+tests/test_issue_2069.py:64: in test_repro_block_set_in_all_branches
+    assert undeclared(env, source) == {"c"}
+E   AssertionError: assert {'c', 'o'} == {'c'}
+E     
+E     Extra items in the left set:
+E     'o'
+E     
+E     Full diff:
+E       {
+E           'c',
+E     +     'o',
+E       }
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_repro_reporter_example - AssertionError...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else - AssertionError:...
+FAILED tests/test_issue_2069.py::test_repro_multiple_elif_all_set - Assertion...
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_all_branches - Asser...
+========================= 4 failed, 5 passed in 0.04s ==========================

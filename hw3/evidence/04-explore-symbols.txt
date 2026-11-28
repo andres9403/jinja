@@ -1,0 +1,30 @@
+== reporter (if/elif/else)
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}
+  ast  : Template(body=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=1))]), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=1))], elif_=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=2))]), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=2))], elif_=[], else_=[])], else_=[Assign(target=Name(name='o', ctx='store'), node=Const(value=3))]), Output(nodes=[Name(name='o', ctx='load')])])
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if/else only
+  src  : {% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}
+  ast  : Template(body=[If(test=Name(name='c', ctx='load'), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=1))], elif_=[], else_=[Assign(target=Name(name='o', ctx='store'), node=Const(value=2))]), Output(nodes=[Name(name='o', ctx='load')])])
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if/elif, no else
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% endif %}{{ o }}
+  ast  : Template(body=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=1))]), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=1))], elif_=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=2))]), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=2))], elif_=[], else_=[])], else_=[]), Output(nodes=[Name(name='o', ctx='load')])])
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if only
+  src  : {% if c %}{% set o = 1 %}{% endif %}{{ o }}
+  ast  : Template(body=[If(test=Name(name='c', ctx='load'), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=1))], elif_=[], else_=[]), Output(nodes=[Name(name='o', ctx='load')])])
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if/elif/else, elif missing set
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}
+  ast  : Template(body=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=1))]), body=[Assign(target=Name(name='o', ctx='store'), node=Const(value=1))], elif_=[If(test=Compare(expr=Name(name='c', ctx='load'), ops=[Operand(op='eq', expr=Const(value=2))]), body=[], elif_=[], else_=[])], else_=[Assign(target=Name(name='o', ctx='store'), node=Const(value=3))]), Output(nodes=[Name(name='o', ctx='load')])])
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']

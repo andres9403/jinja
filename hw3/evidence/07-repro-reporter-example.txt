@@ -1,0 +1,4 @@
+jinja2 3.1.6 from /home/andresfel9403/jinja/src/jinja2/__init__.py
+result   = ['control', 'output']
+expected = ['control']
+MISMATCH

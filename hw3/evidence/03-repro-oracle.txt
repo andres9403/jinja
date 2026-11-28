@@ -1,0 +1,56 @@
+# oracle: jinja2==3.1.4 from PyPI in scratch venv /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/oracle314 (outside clone)
+jinja2 3.1.4 from /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/oracle314/lib/python3.11/site-packages/jinja2/__init__.py
+result   = ['control']
+expected = ['control']
+MATCH
+== reporter (if/elif/else)
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('undefined', None)}
+  find_undeclared_variables: ['c']
+== if/else only
+  src  : {% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if/elif, no else
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% endif %}{{ o }}
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if only
+  src  : {% if c %}{% set o = 1 %}{% endif %}{{ o }}
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if/elif/else, elif missing set
+  src  : {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}
+  root stores: ['o']
+  root loads : {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+render(c=True, o='CTX') -> '1'
+render(c=False, o='CTX') -> '2'
+render(c=True, o='CTX') -> '1'
+render(c=False, o='CTX') -> 'CTX'
+jinja2 3.1.4
+if_else                      -> ['c', 'o']
+multi_elif                   -> ['c']
+block_set                    -> ['c', 'o']
+if_only(ctrl)                -> ['c', 'o']
+elif_missing(ctrl)           -> ['c', 'o']
+no_else(ctrl)                -> ['c', 'o']
+read_before_set_1253(ctrl)   -> []
+read_before_if(ctrl)         -> ['c', 'o']
+
+# test_issue_2069.py run against oracle jinja2 3.1.4 (scratch venv, outside clone)
+3.1.4 /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/oracle314/lib/python3.11/site-packages/jinja2/__init__.py
+.F.F...F.                                                                [100%]
+=================================== FAILURES ===================================
+/home/andresfel9403/jinja/tests/test_issue_2069.py:42: AssertionError: assert {'c', 'o'} == {'c'}
+/home/andresfel9403/jinja/tests/test_issue_2069.py:64: AssertionError: assert {'c', 'o'} == {'c'}
+/home/andresfel9403/jinja/tests/test_issue_2069.py:104: AssertionError: assert set() == {'a'}
+=========================== short test summary info ============================
+FAILED ::test_repro_minimal_if_else - AssertionError: assert {'c', 'o'} == {'c'}
+FAILED ::test_repro_block_set_in_all_branches - AssertionError: assert {'c', ...
+FAILED ::test_control_read_inside_branch_before_set - AssertionError: assert ...
+3 failed, 6 passed in 0.02s

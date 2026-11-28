@@ -1,0 +1,45 @@
+== {% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}
+def root(context, missing=missing, environment=environment):
+    resolve = context.resolve_or_missing
+    undefined = environment.undefined
+    concat = environment.concat
+    cond_expr_undefined = Undefined
+    if 0: yield None
+    l_0_c = resolve('c')
+    l_0_o = resolve('o')
+    pass
+    if (undefined(name='c') if l_0_c is missing else l_0_c):
+        pass
+        l_0_o = 1
+        context.vars['o'] = l_0_o
+        context.exported_vars.add('o')
+    else:
+        pass
+        l_0_o = 2
+        context.vars['o'] = l_0_o
+        context.exported_vars.add('o')
+    yield str((undefined(name='o') if l_0_o is missing else l_0_o))
+
+
+render(c=True, o='CTX') -> '1'
+render(c=False, o='CTX') -> '2'
+== {% if c %}{% set o = 1 %}{% endif %}{{ o }}
+def root(context, missing=missing, environment=environment):
+    resolve = context.resolve_or_missing
+    undefined = environment.undefined
+    concat = environment.concat
+    cond_expr_undefined = Undefined
+    if 0: yield None
+    l_0_c = resolve('c')
+    l_0_o = resolve('o')
+    pass
+    if (undefined(name='c') if l_0_c is missing else l_0_c):
+        pass
+        l_0_o = 1
+        context.vars['o'] = l_0_o
+        context.exported_vars.add('o')
+    yield str((undefined(name='o') if l_0_o is missing else l_0_o))
+
+
+render(c=True, o='CTX') -> '1'
+render(c=False, o='CTX') -> 'CTX'
