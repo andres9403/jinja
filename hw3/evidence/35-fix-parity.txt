@@ -1,0 +1,69 @@
+base   : /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/base316/src/jinja2/__init__.py
+patched: /home/andresfel9403/jinja/src/jinja2/__init__.py
+9970 renders compared (sync + async), 0 differ
+# generated-code resolve() differences (< base, > patched):
+1,13c1,13
+< sync:pos-inside-for: ["resolve('c')", "resolve('o')", "resolve('xs')"]
+< sync:pos-nested-if-else-in-branch: ["resolve('a')", "resolve('b')", "resolve('o')"]
+< sync:pos-tuple-set: ["resolve('c')", "resolve('o')", "resolve('p')"]
+< sync:pos-never-read: ["resolve('c')", "resolve('o')"]
+< sync:pos-inside-macro: ["resolve('c')", "resolve('o')"]
+< sync:pos-mixed-block-and-inline-set: ["resolve('c')", "resolve('o')"]
+< sync:pos-elif-tests-on-other-names: ["resolve('c')", "resolve('d')", "resolve('e')", "resolve('o')"]
+< sync:pos-read-in-branch-after-set: ["resolve('c')", "resolve('o')"]
+< sync:pos-one-full-one-partial: ["resolve('c')", "resolve('o')", "resolve('p')"]
+< sync:pos-sequential-ifs: ["resolve('c')", "resolve('d')", "resolve('o')"]
+< sync:pos-inside-with: ["resolve('c')", "resolve('o')"]
+< sync:pos-inside-block: ["resolve('c')", "resolve('o')"]
+< sync:pos-nested-elif-chain: ["resolve('c')", "resolve('d')", "resolve('e')", "resolve('o')"]
+---
+> sync:pos-inside-for: ["resolve('c')", "resolve('xs')"]
+> sync:pos-nested-if-else-in-branch: ["resolve('a')", "resolve('b')"]
+> sync:pos-tuple-set: ["resolve('c')"]
+> sync:pos-never-read: ["resolve('c')"]
+> sync:pos-inside-macro: ["resolve('c')"]
+> sync:pos-mixed-block-and-inline-set: ["resolve('c')"]
+> sync:pos-elif-tests-on-other-names: ["resolve('c')", "resolve('d')", "resolve('e')"]
+> sync:pos-read-in-branch-after-set: ["resolve('c')"]
+> sync:pos-one-full-one-partial: ["resolve('c')", "resolve('p')"]
+> sync:pos-sequential-ifs: ["resolve('c')", "resolve('d')"]
+> sync:pos-inside-with: ["resolve('c')"]
+> sync:pos-inside-block: ["resolve('c')"]
+> sync:pos-nested-elif-chain: ["resolve('c')", "resolve('d')", "resolve('e')"]
+21c21
+< sync:neg-tuple-partial: ["resolve('c')", "resolve('o')", "resolve('p')"]
+---
+> sync:neg-tuple-partial: ["resolve('c')", "resolve('p')"]
+28,40c28,40
+< async:pos-inside-for: ["resolve('c')", "resolve('o')", "resolve('xs')"]
+< async:pos-nested-if-else-in-branch: ["resolve('a')", "resolve('b')", "resolve('o')"]
+< async:pos-tuple-set: ["resolve('c')", "resolve('o')", "resolve('p')"]
+< async:pos-never-read: ["resolve('c')", "resolve('o')"]
+< async:pos-inside-macro: ["resolve('c')", "resolve('o')"]
+< async:pos-mixed-block-and-inline-set: ["resolve('c')", "resolve('o')"]
+< async:pos-elif-tests-on-other-names: ["resolve('c')", "resolve('d')", "resolve('e')", "resolve('o')"]
+< async:pos-read-in-branch-after-set: ["resolve('c')", "resolve('o')"]
+< async:pos-one-full-one-partial: ["resolve('c')", "resolve('o')", "resolve('p')"]
+< async:pos-sequential-ifs: ["resolve('c')", "resolve('d')", "resolve('o')"]
+< async:pos-inside-with: ["resolve('c')", "resolve('o')"]
+< async:pos-inside-block: ["resolve('c')", "resolve('o')"]
+< async:pos-nested-elif-chain: ["resolve('c')", "resolve('d')", "resolve('e')", "resolve('o')"]
+---
+> async:pos-inside-for: ["resolve('c')", "resolve('xs')"]
+> async:pos-nested-if-else-in-branch: ["resolve('a')", "resolve('b')"]
+> async:pos-tuple-set: ["resolve('c')"]
+> async:pos-never-read: ["resolve('c')"]
+> async:pos-inside-macro: ["resolve('c')"]
+> async:pos-mixed-block-and-inline-set: ["resolve('c')"]
+> async:pos-elif-tests-on-other-names: ["resolve('c')", "resolve('d')", "resolve('e')"]
+> async:pos-read-in-branch-after-set: ["resolve('c')"]
+> async:pos-one-full-one-partial: ["resolve('c')", "resolve('p')"]
+> async:pos-sequential-ifs: ["resolve('c')", "resolve('d')"]
+> async:pos-inside-with: ["resolve('c')"]
+> async:pos-inside-block: ["resolve('c')"]
+> async:pos-nested-elif-chain: ["resolve('c')", "resolve('d')", "resolve('e')"]
+48c48
+< async:neg-tuple-partial: ["resolve('c')", "resolve('o')", "resolve('p')"]
+---
+> async:neg-tuple-partial: ["resolve('c')", "resolve('p')"]
+# lines identical: 26 of 54

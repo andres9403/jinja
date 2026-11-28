@@ -1,0 +1,68 @@
+jinja2 runtime: 3.1.6 /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/base316/src/jinja2/__init__.py
+sync:pos-inside-for                           expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+sync:pos-nested-if-else-in-branch             expected=['a', 'b'] oracle=['a', 'b'] -> AGREE
+sync:pos-tuple-set                            expected=['c'] oracle=['c'] -> AGREE
+sync:pos-never-read                           expected=['c'] oracle=['c'] -> AGREE
+sync:pos-inside-macro                         expected=['c'] oracle=['c', 'm'] -> DISAGREE
+sync:pos-mixed-block-and-inline-set           expected=['c'] oracle=['c'] -> AGREE
+sync:pos-elif-tests-on-other-names            expected=['c', 'd', 'e'] oracle=['c', 'd', 'e'] -> AGREE
+sync:pos-read-in-branch-after-set             expected=['c'] oracle=['c'] -> AGREE
+sync:pos-one-full-one-partial                 expected=['c', 'p'] oracle=['c', 'p'] -> AGREE
+sync:pos-sequential-ifs                       expected=['c', 'd'] oracle=['c', 'd'] -> AGREE
+sync:pos-inside-with                          expected=['c'] oracle=['c'] -> AGREE
+sync:pos-inside-block                         expected=['c'] oracle=['c'] -> AGREE
+sync:pos-nested-elif-chain                    expected=['c', 'd', 'e'] oracle=['c', 'd', 'e'] -> AGREE
+sync:neg-nested-if-without-else               expected=['a', 'b', 'o'] oracle=['a', 'b', 'o'] -> AGREE
+sync:neg-read-in-else-before-set              expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+sync:neg-read-in-elif-body-before-set         expected=['c', 'd', 'o'] oracle=['c', 'd', 'o'] -> AGREE
+sync:neg-read-in-elif-test                    expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+sync:neg-read-in-if-test                      expected=['o'] oracle=['o'] -> AGREE
+sync:neg-elif-without-else                    expected=['c', 'd', 'o'] oracle=['c', 'd', 'o'] -> AGREE
+sync:neg-set-only-in-for-scope                expected=['c', 'o', 'xs'] oracle=['c', 'o', 'xs'] -> AGREE
+sync:neg-tuple-partial                        expected=['c', 'p'] oracle=['c', 'p'] -> AGREE
+sync:same-outer-name-alias                    expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+sync:same-set-before-if                       expected=['c'] oracle=['c'] -> AGREE
+sync:same-macro-parameter                     expected=['c'] oracle=['c', 'm'] -> DISAGREE
+sync:same-loop-target                         expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+sync:same-namespace-attribute                 expected=['c'] oracle=['c'] -> AGREE
+sync:prev-1253-read-before-set                expected=['a', 'c', 'd'] oracle=['a', 'c', 'd'] -> AGREE
+sync:repro-reporter                           expected=['control'] oracle=['control'] -> AGREE
+sync:repro-if-else                            expected=['c'] oracle=['c'] -> AGREE
+sync:repro-multi-elif                         expected=['c'] oracle=['c'] -> AGREE
+sync:repro-block-set                          expected=['c'] oracle=['c'] -> AGREE
+sync:ctrl-if-only                             expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+sync:ctrl-1253                                expected=['a'] oracle=['a'] -> AGREE
+async:pos-inside-for                          expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+async:pos-nested-if-else-in-branch            expected=['a', 'b'] oracle=['a', 'b'] -> AGREE
+async:pos-tuple-set                           expected=['c'] oracle=['c'] -> AGREE
+async:pos-never-read                          expected=['c'] oracle=['c'] -> AGREE
+async:pos-inside-macro                        expected=['c'] oracle=['c', 'm'] -> DISAGREE
+async:pos-mixed-block-and-inline-set          expected=['c'] oracle=['c'] -> AGREE
+async:pos-elif-tests-on-other-names           expected=['c', 'd', 'e'] oracle=['c', 'd', 'e'] -> AGREE
+async:pos-read-in-branch-after-set            expected=['c'] oracle=['c'] -> AGREE
+async:pos-one-full-one-partial                expected=['c', 'p'] oracle=['c', 'p'] -> AGREE
+async:pos-sequential-ifs                      expected=['c', 'd'] oracle=['c', 'd'] -> AGREE
+async:pos-inside-with                         expected=['c'] oracle=['c'] -> AGREE
+async:pos-inside-block                        expected=['c'] oracle=['c'] -> AGREE
+async:pos-nested-elif-chain                   expected=['c', 'd', 'e'] oracle=['c', 'd', 'e'] -> AGREE
+async:neg-nested-if-without-else              expected=['a', 'b', 'o'] oracle=['a', 'b', 'o'] -> AGREE
+async:neg-read-in-else-before-set             expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+async:neg-read-in-elif-body-before-set        expected=['c', 'd', 'o'] oracle=['c', 'd', 'o'] -> AGREE
+async:neg-read-in-elif-test                   expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+async:neg-read-in-if-test                     expected=['o'] oracle=['o'] -> AGREE
+async:neg-elif-without-else                   expected=['c', 'd', 'o'] oracle=['c', 'd', 'o'] -> AGREE
+async:neg-set-only-in-for-scope               expected=['c', 'o', 'xs'] oracle=['c', 'o', 'xs'] -> AGREE
+async:neg-tuple-partial                       expected=['c', 'p'] oracle=['c', 'p'] -> AGREE
+async:same-outer-name-alias                   expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+async:same-set-before-if                      expected=['c'] oracle=['c'] -> AGREE
+async:same-macro-parameter                    expected=['c'] oracle=['c', 'm'] -> DISAGREE
+async:same-loop-target                        expected=['c', 'xs'] oracle=['c', 'xs'] -> AGREE
+async:same-namespace-attribute                expected=['c'] oracle=['c'] -> AGREE
+async:prev-1253-read-before-set               expected=['a', 'c', 'd'] oracle=['a', 'c', 'd'] -> AGREE
+async:repro-reporter                          expected=['control'] oracle=['control'] -> AGREE
+async:repro-if-else                           expected=['c'] oracle=['c'] -> AGREE
+async:repro-multi-elif                        expected=['c'] oracle=['c'] -> AGREE
+async:repro-block-set                         expected=['c'] oracle=['c'] -> AGREE
+async:ctrl-if-only                            expected=['c', 'o'] oracle=['c', 'o'] -> AGREE
+async:ctrl-1253                               expected=['a'] oracle=['a'] -> AGREE
+4 disagreement(s) between written expectations and runtime oracle

@@ -1,0 +1,124 @@
+===== variant: full-revert (disposable copy /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/full-revert; idtracking.py diff vs base: 0 changed lines)
+jinja2 from /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/full-revert/src/jinja2/__init__.py
+FAILED tests/test_issue_2069.py::test_repro_reporter_example
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else
+FAILED tests/test_issue_2069.py::test_repro_multiple_elif_all_set
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_all_branches
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix[neg-tuple-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-tuple-partial]
+32 failed, 33 passed in 0.09s
+===== variant: only-visit_If-change (disposable copy /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/only-visit_If-change; idtracking.py diff vs base: 11 changed lines)
+jinja2 from /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/only-visit_If-change/src/jinja2/__init__.py
+FAILED tests/test_issue_2069.py::test_repro_reporter_example
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else
+FAILED tests/test_issue_2069.py::test_repro_multiple_elif_all_set
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_all_branches
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix[neg-tuple-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-tuple-partial]
+32 failed, 33 passed in 0.09s
+===== variant: only-branch_update-change (disposable copy /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/only-branch_update-change; idtracking.py diff vs base: 10 changed lines)
+jinja2 from /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/only-branch_update-change/src/jinja2/__init__.py
+FAILED tests/test_issue_2069.py::test_repro_reporter_example
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else
+FAILED tests/test_issue_2069.py::test_repro_multiple_elif_all_set
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_all_branches
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix[neg-tuple-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-for]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-if-else-in-branch]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-tuple-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-never-read]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-macro]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-mixed-block-and-inline-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-elif-tests-on-other-names]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-read-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-one-full-one-partial]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-sequential-ifs]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-with]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-inside-block]
+FAILED tests/test_issue_2069.py::test_matrix_async[pos-nested-elif-chain]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-tuple-partial]
+32 failed, 33 passed in 0.09s
+===== variant: no-read-before-set-guard (patched, but branch_update only requires 'name in sym.stores'; disposable copy /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/no-read-before-set-guard)
+jinja2 from /tmp/claude-1000/-home-andresfel9403-jinja/97ae4045-6948-4eca-a868-8fedf36bf44a/scratchpad/nonvac/no-read-before-set-guard/src/jinja2/__init__.py
+FAILED tests/test_issue_2069.py::test_control_read_inside_branch_before_set
+FAILED tests/test_issue_2069.py::test_control_read_before_if_block
+FAILED tests/test_issue_2069.py::test_matrix[neg-nested-if-without-else]
+FAILED tests/test_issue_2069.py::test_matrix[neg-read-in-else-before-set]
+FAILED tests/test_issue_2069.py::test_matrix[neg-read-in-elif-body-before-set]
+FAILED tests/test_issue_2069.py::test_matrix[neg-read-in-elif-test]
+FAILED tests/test_issue_2069.py::test_matrix[neg-read-in-if-test]
+FAILED tests/test_issue_2069.py::test_matrix[prev-1253-read-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-nested-if-without-else]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-read-in-else-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-read-in-elif-body-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-read-in-elif-test]
+FAILED tests/test_issue_2069.py::test_matrix_async[neg-read-in-if-test]
+FAILED tests/test_issue_2069.py::test_matrix_async[prev-1253-read-before-set]
+FAILED tests/test_issue_2069.py::test_1253_render_unchanged
+FAILED tests/test_regression.py::test_load_parameter_when_set_in_all_if_branches
+16 failed, 103 passed in 0.15s

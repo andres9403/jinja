@@ -1,0 +1,8 @@
+# ruff 0.8.4 (pinned in .pre-commit-config.yaml)
+All checks passed!
+2 files already formatted
+# mypy (requirements/typing.txt pin)
+mypy==1.14.0
+Success: no issues found in 25 source files
+# mypy on base for comparison:
+Success: no issues found in 25 source files

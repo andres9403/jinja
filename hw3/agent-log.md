@@ -173,3 +173,96 @@ Student prompt (verbatim): `/cs593-hw3-root-cause` (no extra guidance). Before s
 - **Decision:** The diagnosis in "## Root cause" is accepted without steering. The student did not answer the scope question (plain `if/else` vs. the regressed `if/elif/else` only). Unless the student says otherwise, Part 3 will use the recommended default: cover every if-with-else shape, because the docstring contract is violated in both.
 - **Agent misstep?** no
 - **Screenshot:** none
+
+---
+
+Student prompt (verbatim): `/cs593-hw3-fix-validate` (no extra guidance; scope = default from the Part 2 checkpoint: every if-with-else shape).
+
+### [Part 3] Design plan - 2026-11-28 18:44
+- **Callers (grep):** `Symbols.branch_update` is called only from `FrameSymbolVisitor.visit_If` (`idtracking.py:268`). `FrameSymbolVisitor` is used by `symbols_for_node`/`find_symbols` and `RootVisitor`, which feed **both** `CodeGenerator` (runtime code) and `meta.TrackingCodeGenerator`.
+- **Parser/compiler facts:** `parse_if` (`parser.py:255-271`) puts each `elif` in `result.elif_` as an `If` whose own `elif_`/`else_` are always empty. The outer node holds the `else`. `CodeGenerator.visit_If` (`compiler.py:1320`) visits only `elif_.test` and `elif_.body`.
+- **Candidate designs:**
+  - D1 *Restore the pre-66587ce branch counter.* Rejected: the Part 2 replay (`23-...txt`) shows it reopens #1253 and still misses plain `if/else`.
+  - D2 *Filter in `meta.py`.* Rejected: `meta` cannot tell which `resolve` loads are dead, so filtering there would only mask the symptom. The decision belongs where the paths are known.
+  - D3 (**chosen**) Two coordinated changes in `idtracking.py`:
+    1. `visit_If` passes one `Symbols` copy **per real path**: body, each `elif` (its test followed by its body), and the `else` (empty if absent, because "no else" is itself a path). This mirrors `CodeGenerator.visit_If` and removes the H6 pollution, since an `elif` is no longer judged as a standalone `if` without `else`.
+    2. `branch_update` keeps the frame-level load as `VAR_LOAD_UNDEFINED` for a branch-stored name only if **every** branch stores it **and** every branch's own load for it is still `undefined` (meaning it was assigned before any read on that path). A read-before-set in a branch, a branch's own partial nested `if`, or a read in an `elif` test leaves `resolve` in that branch copy, so the name keeps `resolve`. The existing `ALIAS` path is unchanged: with an outer ref, a branch's load is `ALIAS`, so the new condition does not apply.
+- **Why this fixes the mechanism:** It replaces "any branch stores -> resolve" with "some path may read the initial value -> resolve". It decides per branch, before the last-wins merge loses information.
+- **Could regress:**
+  - #1253 (`test_regression.py::test_load_parameter_when_set_in_all_if_branches`).
+  - Near-misses N1-N5.
+  - Runtime codegen: names fully assigned now start as `missing` instead of `resolve(...)`.
+  - Async codegen and the `elif` compilation from `cde2a54`.
+- **Agent misstep?** no
+- **Screenshot:** this plan
+
+### [Part 3] Implementation (Attempt 1) - 2026-11-28 18:50
+- **Action:** Edited only `src/jinja2/idtracking.py` (`Symbols.branch_update` +10 lines, `FrameSymbolVisitor.visit_If` restructured to one copy per real path). Added a `Version 3.1.7 / Unreleased` entry with `:issue:2069` to `CHANGES.rst`, following the existing format.
+- **Observation:** My first draft of the condition was `sym.loads.get(target)[0] == VAR_LOAD_UNDEFINED`. Tests passed with it, but indexing an `Optional` would raise if a ref had no load entry, and mypy would flag it. I replaced it with `sym.loads.get(target) == (VAR_LOAD_UNDEFINED, None)` before running any gate.
+- **Agent misstep?** minor: a fragile first draft, corrected by re-reading the code (`_define_ref` call sites) before validation.
+- **Screenshot:** `git diff 3.1.6 -- src CHANGES.rst`
+
+### [Part 3] Gate a - reproduction tests - 2026-11-28 18:52
+- **Action:** `pytest -v tests/test_issue_2069.py`, with the file byte-identical to Part 1 commit `3737f88`.
+- **Observation:** 9 passed (`hw3/evidence/30-fix-repro-green.txt`). The 4 reproductions are now green. No test was changed to fit the fix.
+- **Agent misstep?** no
+- **Screenshot:** `30-fix-repro-green.txt` next to `02-repro-red-on-base.txt` (red -> green)
+
+### [Part 3] Gate b - expected-behavior matrix - 2026-11-28 18:55
+- **Action:** Added `MATRIX` (27 cases), run through `test_matrix` (sync) and `test_matrix_async`, plus `test_1253_render_unchanged` and `test_all_branches_set_render`. Each expectation was written from the contract, with a reason comment, **before** running.
+  - Positive: inside for/macro/with/block, nested if/else, nested elif chain, tuple, mixed block/inline set, never read, read after set, sequential ifs, other names in elif tests.
+  - Negative: nested if without else, read before set in else/elif body, read in if/elif test, elif without else, set only inside a for scope.
+  - Unchanged neighbours: alias to outer name, set before if, macro parameter, loop target, namespace attribute.
+  - Previously fixed: #1253 variant.
+- **Observation:** 65/65 passed on the first run. No expectation disagreed with the patched code.
+- **Agent misstep?** no
+- **Screenshot:** none
+
+### [Part 3] Gate c - independent oracle - 2026-11-28 19:00
+- **Action:** `hw3/diag/oracle_matrix.py`, run on the **unpatched 3.1.6 runtime** (`git archive 3.1.6` into the scratchpad, on `PYTHONPATH`, outside the clone). It never calls `meta`/idtracking. A name is undeclared if it is never assigned in the template and is loaded, or if supplying it in the context changes the rendered output for some assignment of the other names (domain missing/False/True/0-3). The base runtime resolves every branch-assigned name, so any context value that matters is visible there. It covers all 27 matrix cases plus the 6 Part 1 cases, sync and async.
+- **Observation, attempt 1 (`33-fix-oracle-attempt1-oracle-bug.txt`):** 4 DISAGREE (`pos-inside-macro`, `same-macro-parameter`, sync + async): oracle `['c', 'm']` vs expected `['c']`.
+- **Analysis:** `m` is the macro defined in the template. `{% macro m %}` binds it via `Macro.name`, not a `Name(ctx='store')` node, so my oracle classified it as never assigned. **The oracle was wrong, not the expectation**: `m` never comes from the context.
+- **Fix of the oracle:** count `Macro.name`, `Import.target` and `FromImport` names as assigned. My first version of that fix used `.name` for `nodes.Import` (the field is `target`, `nodes.py:419`). It never ran because no case imports anything; I caught it on re-reading and corrected it.
+- **Observation, rerun (`33-fix-oracle.txt`):** `0 disagreement(s)` on base runtime, 66 cases. The same oracle on the patched runtime also gives 0 (`34-fix-parity-patched-oracle.txt`).
+- **Agent misstep?** yes: an incomplete oracle (macro names) and a wrong attribute in its first fix. Both were found by execution or re-reading and fixed in the oracle. No expectation was changed.
+- **Screenshot:** the DISAGREE lines of attempt 1 and the `0 disagreement(s)` rerun
+
+### [Part 3] Gate d - non-vacuity (disposable copies) - 2026-11-28 19:05
+- **Action:** Copied the patched `src/` into scratchpad variants. The candidate in the clone was never reverted. Ran `tests/test_issue_2069.py` with `PYTHONPATH` pointing at each copy and checked `jinja2.__file__` (`hw3/evidence/31-fix-nonvacuity.txt`).
+- **Observation:**
+  - `full-revert` (idtracking.py == base): 32 failed / 33 passed. Failing: the 4 repros, the 13 `pos-*` cases, and the tuple-partial case, each sync + async. None of the near-miss, neighbour, #1253 or control tests failed.
+  - `only-visit_If-change`: the same 32 fail.
+  - `only-branch_update-change`: the same 32 fail, because the empty `elif` pseudo-branch still prevents "stored in every branch". Both halves of the fix are necessary.
+  - `no-read-before-set-guard` (keep only `name in sym.stores`, i.e. an elif-aware version of the old shortcut), also run with `tests/test_regression.py`: 16 failed. Failing: `neg-read-in-else/elif-body-before-set`, `neg-read-in-if/elif-test`, `neg-nested-if-without-else`, `prev-1253`, `test_1253_render_unchanged`, `test_regression.py::test_load_parameter_when_set_in_all_if_branches`. The near-miss tests are themselves non-vacuous, and the guard is what keeps #1253 closed.
+- **Decision:** I renamed matrix id `neg-tuple-partial` to `mixed-tuple-partial` because it fails on the base: its `o` component is positive. Only the label and comment changed; the expectation is unchanged.
+- **Agent misstep?** yes, small: I had mislabeled the tuple-partial case as purely negative. The non-vacuity run exposed it.
+- **Screenshot:** `31-fix-nonvacuity.txt`
+
+### [Part 3] Gate e - regression suite + linters - 2026-11-28 19:08
+- **Action:** `.venv/bin/python -m pytest -v --tb=short` (`32-fix-full-suite.txt`). `uvx ruff@0.8.4 check` + `format --check` on the changed files. `mypy` (1.14.0 from `requirements/typing.txt`) on the patched tree and on a base archive (`36-fix-lint.txt`).
+- **Observation:**
+  - Suite: **974 passed** = 909 baseline tests (per-test outcomes identical to `01-setup-baseline-suite.txt`) + 65 new ones. 0 failed, 0 skipped.
+  - ruff: clean. mypy: `Success: no issues found in 25 source files`, the same as base.
+  - Installing the typing requirements left pytest 8.3.4 and trio 0.27.0 unchanged. Not run: `pre-commit` hooks other than ruff (trailing whitespace/EOF fixers), and the docs build.
+- **Agent misstep?** no
+- **Screenshot:** the last line of `32-fix-full-suite.txt`
+
+### [Part 3] Gate f - shared-behavior parity - 2026-11-28 19:10
+- **Action:** `hw3/diag/parity.py` compares the base and patched render dumps from the oracle runs. `hw3/diag/codegen_dump.py` lists `resolve(...)` calls in the generated code, base vs patched (`35-fix-parity.txt`).
+- **Observation:**
+  - **9970 renders compared (sync + async), 0 differ.**
+  - Generated code: the only differences are removed `resolve('o')` calls, in exactly the 13 `pos-*` cases and for `o` in `mixed-tuple-partial` (`p` keeps its resolve), each sync + async. The other 26 of 54 lines are identical.
+  - Every difference is intended. A name assigned on every path is no longer pre-loaded from the context (it starts as `missing`, like a straight-line `{% set %}`).
+- **Agent misstep?** yes, trivial: `codegen_dump.py` first hit the same f-string-backslash `SyntaxError` as in Part 2. I fixed it with a precompiled regex and reran.
+- **Screenshot:** `35-fix-parity.txt`
+
+### [Part 3] Self-review of `git diff 3.1.6 -- src CHANGES.rst` - 2026-11-28 19:12
+- The diff covers the whole input class from the root cause: any number of `elif`s, nesting, every frame kind, tuple/block sets, sync/async. It decides per real path before the last-wins merge, so read-before-set (#1253), reads in tests, and partial nested ifs still resolve.
+- **Limitations / residual risks:**
+  1. **Custom ASTs:** `visit_If` now ignores a hand-built `elif` node's own `elif_`/`else_`. That matches `CodeGenerator.visit_If`, which never compiles them, but it is a behaviour change for such ASTs in symbol analysis only.
+  2. **Alias case:** a name assigned in all branches *and* defined in an outer scope keeps its `ALIAS` load. This is unchanged and not reported by `meta`, but still a redundant load.
+  3. **Lookups:** custom `Context` subclasses will see fewer `resolve_or_missing` calls for always-assigned names. Output is unchanged (gate f).
+  4. **Merge:** the last-wins `loads.update` merge is still there. Correctness now relies on the per-branch check running before it.
+  5. **Elif tests:** a read in an `elif` test is attributed only to that `elif`'s branch. This is conservative, because any branch reading first makes the whole frame `resolve`.
+  6. **Scope:** the pre-3.1.5 plain `if/else` case is fixed too, per the accepted default scope.
+- **Agent misstep?** no
