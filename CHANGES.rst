@@ -1,5 +1,15 @@
 .. currentmodule:: jinja2
 
+Version 3.1.7
+-------------
+
+Unreleased
+
+-   A variable that is set in every branch of an ``{% if %}`` block that has an
+    ``{% else %}``, before it is used, is not loaded from the context, and
+    ``meta.find_undeclared_variables`` does not report it. :issue:`2069`
+
+
 Version 3.1.6
 -------------
 
