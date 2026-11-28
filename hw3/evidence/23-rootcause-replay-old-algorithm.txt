@@ -1,0 +1,12 @@
+== base 3.1.6 branch_update
+  reporter   -> ['c', 'o']
+  if_else    -> ['c', 'o']
+  multi_elif -> ['c', 'o']
+  issue1253  -> ['a']
+  issue1253 render(a={'b': 0}) -> '01'
+== replayed pre-66587ce branch_update
+  reporter   -> ['c']
+  if_else    -> ['c', 'o']
+  multi_elif -> ['c']
+  issue1253  -> []
+  issue1253 render(a={'b': 0}) raised UndefinedError 'a' is undefined

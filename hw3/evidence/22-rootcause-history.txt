@@ -1,0 +1,96 @@
+# git log -L branch_update up to base 3.1.6
+66587ce Fix bug where set would sometimes fail within if
+be15556 add type annotations
+148a191 remove _compat module
+04c8787 apply black
+b5d9921 Added new-style id tracking code
+
+# blame at base
+be15556d src/jinja2/idtracking.py 123)     def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+66587ce9 src/jinja2/idtracking.py 124)         stores: t.Set[str] = set()
+66587ce9 src/jinja2/idtracking.py 125) 
+b5d99210 jinja2/idtracking.py     126)         for branch in branch_symbols:
+66587ce9 src/jinja2/idtracking.py 127)             stores.update(branch.stores)
+66587ce9 src/jinja2/idtracking.py 128) 
+66587ce9 src/jinja2/idtracking.py 129)         stores.difference_update(self.stores)
+b5d99210 jinja2/idtracking.py     130) 
+b5d99210 jinja2/idtracking.py     131)         for sym in branch_symbols:
+b5d99210 jinja2/idtracking.py     132)             self.refs.update(sym.refs)
+b5d99210 jinja2/idtracking.py     133)             self.loads.update(sym.loads)
+b5d99210 jinja2/idtracking.py     134)             self.stores.update(sym.stores)
+b5d99210 jinja2/idtracking.py     135) 
+66587ce9 src/jinja2/idtracking.py 136)         for name in stores:
+66587ce9 src/jinja2/idtracking.py 137)             target = self.find_ref(name)
+04c87871 src/jinja2/idtracking.py 138)             assert target is not None, "should not happen"
+b5d99210 jinja2/idtracking.py     139) 
+b5d99210 jinja2/idtracking.py     140)             if self.parent is not None:
+b5d99210 jinja2/idtracking.py     141)                 outer_target = self.parent.find_ref(name)
+b5d99210 jinja2/idtracking.py     142)                 if outer_target is not None:
+b5d99210 jinja2/idtracking.py     143)                     self.loads[target] = (VAR_LOAD_ALIAS, outer_target)
+b5d99210 jinja2/idtracking.py     144)                     continue
+b5d99210 jinja2/idtracking.py     145)             self.loads[target] = (VAR_LOAD_RESOLVE, name)
+b5d99210 jinja2/idtracking.py     146) 
+
+# blame visit_If at base
+be15556d src/jinja2/idtracking.py 252)     def visit_If(self, node: nodes.If, **kwargs: t.Any) -> None:
+b5d99210 jinja2/idtracking.py     253)         self.visit(node.test, **kwargs)
+b5d99210 jinja2/idtracking.py     254)         original_symbols = self.symbols
+b5d99210 jinja2/idtracking.py     255) 
+be15556d src/jinja2/idtracking.py 256)         def inner_visit(nodes: t.Iterable[nodes.Node]) -> "Symbols":
+b5d99210 jinja2/idtracking.py     257)             self.symbols = rv = original_symbols.copy()
+be15556d src/jinja2/idtracking.py 258) 
+b5d99210 jinja2/idtracking.py     259)             for subnode in nodes:
+b5d99210 jinja2/idtracking.py     260)                 self.visit(subnode, **kwargs)
+be15556d src/jinja2/idtracking.py 261) 
+b5d99210 jinja2/idtracking.py     262)             self.symbols = original_symbols
+b5d99210 jinja2/idtracking.py     263)             return rv
+b5d99210 jinja2/idtracking.py     264) 
+b5d99210 jinja2/idtracking.py     265)         body_symbols = inner_visit(node.body)
+cde2a54b jinja2/idtracking.py     266)         elif_symbols = inner_visit(node.elif_)
+b5d99210 jinja2/idtracking.py     267)         else_symbols = inner_visit(node.else_ or ())
+cde2a54b jinja2/idtracking.py     268)         self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+
+    def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+        stores: t.Dict[str, int] = {}
+        for branch in branch_symbols:
+            for target in branch.stores:
+                if target in self.stores:
+                    continue
+                stores[target] = stores.get(target, 0) + 1
+
+        for sym in branch_symbols:
+            self.refs.update(sym.refs)
+            self.loads.update(sym.loads)
+            self.stores.update(sym.stores)
+
+        for name, branch_count in stores.items():
+            if branch_count == len(branch_symbols):
+                continue
+
+            target = self.find_ref(name)  # type: ignore
+            assert target is not None, "should not happen"
+
+            if self.parent is not None:
+                outer_target = self.parent.find_ref(name)
+                if outer_target is not None:
+                    self.loads[target] = (VAR_LOAD_ALIAS, outer_target)
+                    continue
+            self.loads[target] = (VAR_LOAD_RESOLVE, name)
+
+    def dump_stores(self) -> t.Dict[str, str]:
+diff --git a/jinja2/idtracking.py b/jinja2/idtracking.py
+index 8479b72..30e348d 100644
+--- a/jinja2/idtracking.py
++++ b/jinja2/idtracking.py
+@@ -222,9 +222,10 @@ class FrameSymbolVisitor(NodeVisitor):
+             return rv
+ 
+         body_symbols = inner_visit(node.body)
++        elif_symbols = inner_visit(node.elif_)
+         else_symbols = inner_visit(node.else_ or ())
+ 
+-        self.symbols.branch_update([body_symbols, else_symbols])
++        self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+ 
+     def visit_Macro(self, node, **kwargs):
+         self.symbols.store(node.name)

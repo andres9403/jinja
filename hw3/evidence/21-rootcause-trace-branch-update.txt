@@ -1,0 +1,63 @@
+== ctrl_no_if: {% set o = 1 %}{{ o }}
+  ROOT final loads: {'l_0_o': ('undefined', None)}
+  find_undeclared_variables: []
+== if_else: {% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}
+  branch_update on Symbols(level=0, id=7712)
+    parent stores before : []
+    parent loads before  : {'l_0_c': ('resolve', 'c')}
+    [body] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    [elif] stores=[] new/changed loads={}
+    [else] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    merged loads (last branch wins, before resolve loop): {'l_0_c': ('resolve', 'c'), 'l_0_o': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  ROOT final loads: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== reporter: {% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}
+  branch_update on Symbols(level=0, id=5680)
+    parent stores before : []
+    parent loads before  : {'l_0_c': ('resolve', 'c')}
+    [body] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    [elif] stores=[] new/changed loads={}
+    [else] stores=[] new/changed loads={}
+    merged loads (last branch wins, before resolve loop): {'l_0_c': ('resolve', 'c'), 'l_0_o': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  branch_update on Symbols(level=0, id=3904)
+    parent stores before : []
+    parent loads before  : {'l_0_c': ('resolve', 'c')}
+    [body] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    [elif] stores=['o'] new/changed loads={'l_0_o': ('resolve', 'o')}
+    [else] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    merged loads (last branch wins, before resolve loop): {'l_0_c': ('resolve', 'c'), 'l_0_o': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  ROOT final loads: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== if_only: {% if c %}{% set o = 1 %}{% endif %}{{ o }}
+  branch_update on Symbols(level=0, id=7616)
+    parent stores before : []
+    parent loads before  : {'l_0_c': ('resolve', 'c')}
+    [body] stores=['o'] new/changed loads={'l_0_o': ('undefined', None)}
+    [elif] stores=[] new/changed loads={}
+    [else] stores=[] new/changed loads={}
+    merged loads (last branch wins, before resolve loop): {'l_0_c': ('resolve', 'c'), 'l_0_o': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  ROOT final loads: {'l_0_c': ('resolve', 'c'), 'l_0_o': ('resolve', 'o')}
+  find_undeclared_variables: ['c', 'o']
+== issue1253: {% if True %}{{ a.b }}{% set a = 1 %}{% elif False %}{% set a = 2 %}{% else %}{% set a = 3 %}{% endif %}{{ a }}
+  branch_update on Symbols(level=0, id=592)
+    parent stores before : []
+    parent loads before  : {}
+    [body] stores=['a'] new/changed loads={'l_0_a': ('undefined', None)}
+    [elif] stores=[] new/changed loads={}
+    [else] stores=[] new/changed loads={}
+    merged loads (last branch wins, before resolve loop): {'l_0_a': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_a': ('resolve', 'a')}
+  branch_update on Symbols(level=0, id=3120)
+    parent stores before : []
+    parent loads before  : {}
+    [body] stores=['a'] new/changed loads={'l_0_a': ('resolve', 'a')}
+    [elif] stores=['a'] new/changed loads={'l_0_a': ('resolve', 'a')}
+    [else] stores=['a'] new/changed loads={'l_0_a': ('undefined', None)}
+    merged loads (last branch wins, before resolve loop): {'l_0_a': ('undefined', None)}
+    loads AFTER branch_update: {'l_0_a': ('resolve', 'a')}
+  ROOT final loads: {'l_0_a': ('resolve', 'a')}
+  find_undeclared_variables: ['a']

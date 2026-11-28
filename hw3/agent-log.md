@@ -80,3 +80,90 @@ Student prompt (verbatim): `/cs593-hw3-reproduce https://github.com/pallets/jinj
 - **Hypothesis / decision:** The defect is reproduced for the reported reason: a name assigned on every path of an `if/else` is reported as undeclared. The controls pin the cases where it must still be reported.
 - **Agent misstep?** I first numbered evidence files out of the skill's scheme. I renamed them to `03-repro-oracle.txt`, etc. before committing, and no content changed.
 - **Screenshot:** the red test run (`02-repro-red-on-base.txt`)
+
+---
+
+Student prompt (verbatim): `/cs593-hw3-root-cause` (no extra guidance). Before starting, I noted that the student had added commit `c6ad423` (`hw3/checkpoints/part1.md`). I did not modify it.
+
+### [Part 2] Preconditions - 2026-11-28 18:04
+- **Action:** `git status --porcelain`; `git diff 3.1.6 --stat -- src`; `pytest -q tests/test_issue_2069.py`.
+- **Observation:** Tree clean, `src/` identical to base, 4 failed / 5 passed (unchanged from Part 1).
+- **Agent misstep?** no
+- **Screenshot:** none
+
+### [Part 2] Hypothesis list
+| ID | Hypothesis (mechanism + prediction) | Probe | Verdict |
+|---|---|---|---|
+| H1 | The `meta.py` filter (`TrackingCodeGenerator.enter_frame`) is too broad. Predicted: the root `Symbols.loads` would *not* contain `resolve` for `o`. | `04-explore-symbols.txt`, `05-explore-codegen.txt` | **REFUTED**: the symbol table already says `('resolve', 'o')`, and real codegen emits `resolve('o')`. `meta.py` faithfully reports what idtracking decided. |
+| H2 | (from Part 1) The nested-`If` representation of `elif` is needed to trigger the bug. | `inspect_symbols.py` | **REFUTED**: a plain `if/else` triggers it. |
+| H3 | `Symbols.branch_update` marks **every** name stored in **any** branch as `VAR_LOAD_RESOLVE`, whether or not all paths store it. Predicted: for `if/else`, merged loads before the final loop are `undefined` and become `resolve` after. | `trace_branch_update.py` | **CONFIRMED** (`21-...txt`): `merged ... 'l_0_o': ('undefined', None)` -> `AFTER ... 'l_0_o': ('resolve', 'o')`. This happens identically for `if_only`, `if_else` and `reporter`, so `branch_update` no longer distinguishes them. |
+| H4 | `66587ce` removed the "stored in all branches -> skip" shortcut because the merge `self.loads.update(sym.loads)` is last-branch-wins. A branch that *reads* the name before storing it (`resolve`) gets overwritten by a later branch's `undefined`, so the shortcut produced `undefined` for #1253. Predicted: replaying the old algorithm on the base reproduces 3.1.4's outputs and the #1253 `UndefinedError`. | `replay_old_branch_update.py` | **CONFIRMED** (`23-...txt`): replay gives reporter `['c']`, if_else `['c','o']`, multi_elif `['c']`, #1253 `[]`, and render raises `UndefinedError: 'a' is undefined`. This matches the 3.1.4 oracle exactly (`03-repro-oracle.txt`). The trace shows #1253's body branch `('resolve','a')` overwritten by the else branch's `('undefined', None)`. |
+| H5 | The plain `if/else` case was broken even before `66587ce`. Since `cde2a54` (2017), `visit_If` always passes 3 branches `[body, elif, else]`, and with no `elif` the middle one is an empty copy that stores nothing. So `branch_count == len(branch_symbols)` (=3) can never hold for 2 real branches. Predicted: the trace shows `[elif] stores=[]` for `if_else`, and the replay still reports `o`. | trace + replay + `git show cde2a54` | **CONFIRMED** (`21`, `22`, `23`). |
+| H6 | A fix can tell "read before set" from "set first" just by looking at each branch's `loads` for the name. Predicted: in the reporter's template, no branch has `resolve` for `o`. | trace, `reporter` case | **REFUTED**: the `[elif]` branch carries `('resolve', 'o')` even though it only stores `o`. The `elif` node is visited as a standalone nested `If` (its own `else_` is empty, the real `else` belongs to the outer node). Its own `branch_update` therefore declares `o` "maybe unset" and resolves it. Per-branch loads are polluted by the nested-elif representation. |
+
+### [Part 2] Instrumented trace of `branch_update` - 2026-11-28 18:06
+- **Action:** `hw3/diag/trace_branch_update.py` monkeypatches `Symbols.branch_update` from outside `src/` and prints each branch's stores/loads plus the merged state before and after (`hw3/evidence/21-rootcause-trace-branch-update.txt`).
+- **Observation (good vs. bad):**
+  - The control with no `if` (`{% set o = 1 %}{{ o }}`) ends with `'l_0_o': ('undefined', None)` and reports `[]`.
+  - `if_else` and `if_only` produce **identical** pre- and post-merge states (`resolve`), although only `if_only` can observe the context value.
+  - The reporter's template calls `branch_update` twice: once for the nested `elif` `If` (3 branches, only the body stores `o` -> `resolve`), then for the outer `If`.
+- **Hypothesis / decision:** H3 and H5 are confirmed and H6 is refuted (table above).
+- **Agent misstep?** no
+- **Screenshot:** the `if_else` vs. `ctrl_no_if` blocks of `21-...txt` (good vs. bad intermediate state)
+
+### [Part 2] History up to base - 2026-11-28 18:08
+- **Action:** `git log -L '/def branch_update/,/def dump_stores/:src/jinja2/idtracking.py' 3.1.6`; `git blame -L 123,146 3.1.6` and `-L 252,268`; `git show 66587ce^:src/jinja2/idtracking.py`; `git show cde2a54 -- jinja2/idtracking.py` (both are ancestors of the base). Output in `hw3/evidence/22-rootcause-history.txt`.
+- **Observation:**
+  - `branch_update` dates from `b5d9921` (new id tracking).
+  - `cde2a54` "Compile `elif` tag to `elif` instead of `else: if`" changed `[body_symbols, else_symbols]` to `[body_symbols, elif_symbols, else_symbols]`.
+  - `66587ce` replaced the per-name branch counter with an unconditional resolve for any branch-stored name.
+- **Hypothesis / decision:** H4 and H5 are supported. The replay (next entry) tests them by execution.
+- **Agent misstep?** no
+- **Screenshot:** `git show cde2a54` diff and the blame of lines 124-137
+
+### [Part 2] Replay of the pre-66587ce algorithm - 2026-11-28 18:10
+- **Action:** `hw3/diag/replay_old_branch_update.py` (old function body copied from `git show 66587ce^`, monkeypatched onto the 3.1.6 tree).
+- **Observation:** It reproduces every 3.1.4 oracle result, including the wrong `[]` for #1253 and the runtime `UndefinedError` that #1253 reported (`23-...txt`).
+- **Hypothesis / decision:** H4 is **CONFIRMED**. Restoring the old shortcut is not a valid fix because it reopens #1253.
+- **Agent misstep?** no
+- **Screenshot:** `23-rootcause-replay-old-algorithm.txt`
+
+### [Part 2] Predictions + blast radius - 2026-11-28 18:12
+- **Action:** `hw3/diag/predictions.py`. Expected values were written into the script **before** running. Output in `hw3/evidence/20-rootcause-predictions.txt`.
+- **Observation:** `ALL PREDICTIONS HOLD`.
+  - 5 new failing inputs: F1 inside `for`, F2 nested `if/else` in a branch, F3 tuple `set`, F4 set in all branches but never read, F5 inside a macro.
+  - 5 near-misses that are correct on the base: N1 set before the `if`, N2 read inside a branch before its set, N3 read in an `elif` *test*, N4 `if/elif` without `else`, N5 outer `o` exists (alias).
+  - Blast radius: sync and async codegen both emit `resolve('o')`. A spy `Context.resolve_or_missing` records `['c', 'o']` at render time, but the context value is never observable in the output (`'2'`).
+- **Hypothesis / decision:** The defect is in shared symbol tracking. Runtime rendering performs a redundant but harmless context lookup. `meta.find_undeclared_variables` exposes it as a wrong answer. `compiler.find_undeclared` (used for `caller`/`self`/`loop` detection) uses a separate `UndeclaredNameVisitor` and is not involved.
+- **Agent misstep?** yes, trivial: the first run of `predictions.py` died with a `SyntaxError` (a backslash inside an f-string expression, which is invalid on Python 3.11) in the blast-radius printout. I fixed the line and reran. No prediction was changed.
+- **Screenshot:** `20-rootcause-predictions.txt`
+
+## Root cause
+
+**Location (base 3.1.6):**
+- `src/jinja2/idtracking.py:123-145`: `Symbols.branch_update` (the faulty decision).
+- `src/jinja2/idtracking.py:252-268`: `FrameSymbolVisitor.visit_If`, which feeds it `[body, elif, else]` where `elif` is a nested `If` analyzed as if it had no `else`.
+- Consumers: `src/jinja2/compiler.py:584-598` (`CodeGenerator.enter_frame` emits `resolve(...)`) and `src/jinja2/meta.py:26-32` (`TrackingCodeGenerator.enter_frame` reports every `resolve` load).
+
+**Mechanism:**
+1. Symbol analysis visits each `if` branch on a copy of the frame's `Symbols`, then `branch_update` merges the copies.
+2. For every name stored in *any* branch but not already stored in the frame, `branch_update` (lines 136-145) unconditionally sets the frame-level load to `VAR_LOAD_RESOLVE` (or `ALIAS` if an outer scope defines it). It never asks whether **every** execution path assigns the name before reading it.
+3. A name `{% set %}` in both the `if` and `else` branches is therefore initialised from the context at frame entry exactly like a name set only in the `if` branch.
+4. `meta.TrackingCodeGenerator` reports all such `resolve` loads, so `output` appears as undeclared although its context value can never be observed.
+5. There is a second, latent flaw: the per-branch information needed to decide correctly is lost or polluted before the decision. `self.loads.update(sym.loads)` is last-branch-wins, so a later branch's `undefined` overwrites an earlier branch's read-before-set `resolve`. An `elif` chain is analyzed as a nested `If` without the outer `else`, so it reports "maybe unset" on its own (H6).
+
+**Relation to earlier changes:**
+- `b5d9921`/pre-2017: `branch_update` skipped names stored in all branches (`branch_count == len(branch_symbols)`).
+- `cde2a54` (2017, `elif` compiled natively) added an always-present `elif` pseudo-branch. For a plain `if/else` the count can then reach only 2 of 3, so the plain `if/else` case has been reported as undeclared ever since. This pre-existing part is also wrong in 3.1.4.
+- The shortcut also ignored read-before-set inside a branch (masked by the last-wins merge), which caused #1253 (`UndefinedError` at runtime).
+- `66587ce` (3.1.5, fix for #1253) removed the shortcut entirely instead of making it aware of reads. That fixed #1253 but turned the 3-branch case (`if/elif/else`, the reporter's example) into a regression, while the 2-branch case stayed broken.
+
+**General class of affected inputs:** a name that is assigned (`set`, block `set`, tuple `set`) on every path of an `if` that has an `else` (with any number of `elif`s, at any nesting level, in any frame: template root, `for`, macro), and that is not read on any path before its assignment. Predictions F1-F5 and N1-N5 were verified in `20-rootcause-predictions.txt`.
+
+**Invariants a correct fix must preserve:**
+1. #1253: a name read inside a branch before its `set` must stay `resolve`. That means `find_undeclared_variables` reports it and the render still gives `"01"` (`tests/test_regression.py::test_load_parameter_when_set_in_all_if_branches`).
+2. Any path that can reach the read without assigning the name (no `else`, a branch without `set`, a read in the `if`/`elif` test, a read before the `if`) keeps `resolve`.
+3. If an outer scope defines the name, the `ALIAS` load is kept.
+4. Runtime output must not change for any template. Only the initial load of always-assigned names may change (from `resolve` to `undefined`/`missing`).
+5. The `elif` chain must be treated as branches of the outer `if` together with its `else`. A nested `elif` `If` must not be judged in isolation (H6).
+6. The full suite (909 on base) and the 5 controls stay green, and sync and async codegen agree.

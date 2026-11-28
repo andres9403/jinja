@@ -1,0 +1,17 @@
+F1 if/else inside for                         [FAIL     ] got=['c', 'o', 'xs'] predicted=['c', 'o', 'xs'] contract=['c', 'xs'] -> prediction HOLDS; base is defect
+F2 nested if/else in a branch                 [FAIL     ] got=['a', 'b', 'o'] predicted=['a', 'b', 'o'] contract=['a', 'b'] -> prediction HOLDS; base is defect
+F3 tuple set in all branches                  [FAIL     ] got=['c', 'o', 'p'] predicted=['c', 'o', 'p'] contract=['c'] -> prediction HOLDS; base is defect
+F4 set in all branches, never read            [FAIL     ] got=['c', 'o'] predicted=['c', 'o'] contract=['c'] -> prediction HOLDS; base is defect
+F5 inside macro body                          [FAIL     ] got=['c', 'o'] predicted=['c', 'o'] contract=['c'] -> prediction HOLDS; base is defect
+N1 set before the if (parent store)           [NEAR-MISS] got=['c'] predicted=['c'] contract=['c'] -> prediction HOLDS; base is correct
+N2 read inside branch before set (#1253)      [NEAR-MISS] got=['c', 'o'] predicted=['c', 'o'] contract=['c', 'o'] -> prediction HOLDS; base is correct
+N3 read in elif test before any set           [NEAR-MISS] got=['c', 'o'] predicted=['c', 'o'] contract=['c', 'o'] -> prediction HOLDS; base is correct
+N4 if/elif chain without else                 [NEAR-MISS] got=['c', 'd', 'o'] predicted=['c', 'd', 'o'] contract=['c', 'd', 'o'] -> prediction HOLDS; base is correct
+N5 all-branch set inside for, outer o exists  [NEAR-MISS] got=['c', 'xs'] predicted=['c', 'xs'] contract=['c', 'xs'] -> prediction HOLDS; base is correct
+ALL PREDICTIONS HOLD
+
+# Blast radius: runtime code generation shares the same Symbols.loads
+  enable_async=False: resolve('o') in generated code: True
+  enable_async=True: resolve('o') in generated code: True
+  render(c=False, o='CTX') -> '2' (context value never observable)
+  keys looked up in the context at runtime: ['c', 'o']
