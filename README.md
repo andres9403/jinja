@@ -1,3 +1,7 @@
+> **CS593 HW3 fork:** this branch (`hw3/issue-2069`) fixes
+> [pallets/jinja#2069](https://github.com/pallets/jinja/issues/2069) starting from
+> Jinja 3.1.6. See [HW3.md](HW3.md) for reproduction steps, validation, and the report.
+
 # Jinja
 
 Jinja is a fast, expressive, extensible templating engine. Special
