@@ -1,0 +1,107 @@
+jinja2: 3.1.4 from /home/andresfel9403/.cache/uv/archive-v0/tWyECSJ3r720JPdD/lib/python3.11/site-packages/jinja2/__init__.py
+python: 3.11.13
+
+T0 smallest: constant test, if/else both set, never read
+  source:      {% if 1 %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}
+  undeclared:  ['x']
+  expected:    [] DIFF
+  render ctx:  {'x': 'CTX'}
+  rendered:    '' expected '' OK
+
+R3 if/else both set, never read
+  source:      {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'CTX'}
+  rendered:    '' expected '' OK
+
+N3 read in an elif test
+  source:      {% if a %}{% set x = 1 %}{% elif x %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['a']
+  expected:    ['a', 'x'] DIFF
+  render ctx:  {'a': False, 'x': 'CTX'}
+  rendered:    '3' expected '2' DIFF
+
+N4 two elifs, second does not set
+  source:      {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% elif c %}{% else %}{% set x = 4 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'c']
+  expected:    ['a', 'b', 'c', 'x'] DIFF
+  render ctx:  {'a': False, 'b': False, 'c': True, 'x': 'CTX'}
+  rendered:    '' expected 'CTX' DIFF
+
+N5 nested if in body does not cover all paths
+  source:      {% if a %}{% if b %}{% set x = 1 %}{% endif %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'x']
+  expected:    ['a', 'b', 'x'] OK
+  render ctx:  {'a': True, 'b': False, 'x': 'CTX'}
+  rendered:    'CTX' expected 'CTX' OK
+
+C10 render: all set, elif branch reads before its set
+  source:      {% if c %}{% set x = 1 %}{% elif d %}{{ x }}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['c', 'd']
+  expected:    ['c', 'd', 'x'] DIFF
+  render ctx:  {'c': False, 'd': True, 'x': 'FROM-CONTEXT'}
+  rendered:    '2' expected 'FROM-CONTEXT2' DIFF
+
+S1 nested if/else inside the if body, all paths set
+  source:      {% if a %}{% if b %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'x']
+  expected:    ['a', 'b'] DIFF
+  render ctx:  {'a': True, 'b': False, 'x': 'CTX'}
+  rendered:    '2' expected '2' OK
+
+S2 block set in both branches
+  source:      {% if a %}{% set x %}1{% endset %}{% else %}{% set x %}2{% endset %}{% endif %}{{ x }}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'CTX'}
+  rendered:    '2' expected '2' OK
+
+S3 tuple unpacking in both branches
+  source:      {% if a %}{% set x, y = 1, 2 %}{% else %}{% set x, y = 3, 4 %}{% endif %}{{ x }}{{ y }}
+  undeclared:  ['a', 'x', 'y']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'CTX', 'y': 'CTY'}
+  rendered:    '34' expected '34' OK
+
+S4 macro defined in both branches
+  source:      {% if a %}{% macro m() %}1{% endmacro %}{% else %}{% macro m() %}2{% endmacro %}{% endif %}{{ m() }}
+  undeclared:  ['a', 'm']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False}
+  rendered:    '2' expected '2' OK
+
+S5 import in both branches
+  source:      {% if a %}{% import 'one.html' as x %}{% else %}{% import 'two.html' as x %}{% endif %}{{ x.v }}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False}
+  rendered:    '2' expected '2' OK
+
+S6 if/else inside a macro body
+  source:      {% macro m(a) %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endmacro %}{{ m(0) }}
+  undeclared:  ['x']
+  expected:    [] DIFF
+  render ctx:  {'x': 'CTX'}
+  rendered:    '2' expected '2' OK
+
+S7 if/else inside a block
+  source:      {% block b %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endblock %}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'CTX'}
+  rendered:    '2' expected '2' OK
+
+S8 if/elif/elif/else, every branch sets
+  source:      {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% elif c %}{% set x = 3 %}{% else %}{% set x = 4 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'c']
+  expected:    ['a', 'b', 'c'] OK
+  render ctx:  {'a': False, 'b': False, 'c': False, 'x': 'CTX'}
+  rendered:    '4' expected '4' OK
+
+A1 if only sets, never read (out of scope, not asserted)
+  source:      {% if a %}{% set x = 1 %}{% endif %}
+  undeclared:  ['a', 'x']
+  expected:    None n/a
+  render ctx:  {'a': False, 'x': 'CTX'}
+  rendered:    '' expected '' OK

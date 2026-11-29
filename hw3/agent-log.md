@@ -209,7 +209,8 @@ times, some later than the real 21:46 clock read; I corrected them to `~` values
 - **Tests:**
   - Reproductions (expected red on base): `test_repro_reporter_example` (issue
     example verbatim -> `{'control'}`), `test_repro_minimal_if_else` (smallest
-    trigger -> `{'a'}`), `test_repro_minimal_if_elif_else` (minimal
+    trigger -> `{'a'}`; **wrong, corrected in review round 1**: smaller inputs
+    trigger it too), `test_repro_minimal_if_elif_else` (minimal
     regression-shaped -> `{'a', 'b'}`), `test_repro_if_else_inside_for_loop`
     (non-root frame -> `{'seq'}`).
   - Controls (pass on base; labelled `test_control_*`, not counted as
@@ -219,6 +220,9 @@ times, some later than the real 21:46 clock read; I corrected them to `~` values
     and `test_control_reporter_template_renders` [1/2/3].
   - Not tested: R3 (never read, all branches set) is covered by the same mechanism as R2.
     A1 (`if` only, never read) stays out because the contract is ambiguous there.
+    **[Both statements retracted in review round 1]**: the R3 statement was an
+    undiagnosed mechanism claim, and calling A1 "ambiguous" contradicted the
+    reading adopted above. See "Review round 1 - address".
 - **Agent misstep?** no.
 - **Screenshot:** none.
 
@@ -232,8 +236,11 @@ times, some later than the real 21:46 clock read; I corrected them to `~` values
   `{'a', 'b', 'x'} == {'a', 'b'}`, `{'seq', 'x'} == {'seq'}`. No import,
   collection, or fixture errors. All 9 controls pass.
 - **Non-vacuity of the controls (oracle):** the same test file against
-  jinja2 3.1.4 (`uv run --directory /tmp --isolated --no-project --with "jinja2==3.1.4" --with "pytest==8.3.4" python -I -c "...pytest.main([...])"`,
-  imported path printed first) -> `hw3/evidence/03-repro-oracle-3.1.4-tests.txt`:
+  jinja2 3.1.4, imported path printed first -> `hw3/evidence/03-repro-oracle-3.1.4-tests.txt`.
+  Exact command (originally elided here as `"...pytest.main([...])"`; restored
+  in review round 1, finding `oracle-test-cmd-elided`):
+  `uv run --directory /tmp --isolated --no-project --with "jinja2==3.1.4" --with "pytest==8.3.4" python -I -c "import sys, jinja2, pytest; print('jinja2', jinja2.__version__, 'from', jinja2.__file__, flush=True); sys.exit(pytest.main(['-p', 'no:cacheprovider', '-v', '--tb=line', '/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py']))"`.
+  Result:
   `4 failed, 9 passed`, but a *different* four. Repro reporter/elif pass and
   repro if/else and for-loop fail; controls `if-body-reads-before-set`
   (`set() == {'a'}`) and `elif-body-reads-before-set` (`{'c', 'd'} == {'c', 'd', 'x'}`) **fail**.
@@ -270,3 +277,117 @@ times, some later than the real 21:46 clock read; I corrected them to `~` values
   commit), post the checkpoint as a PR comment, then record `ready --pr` with the driver.
 - **Agent misstep?** no.
 - **Screenshot:** the draft PR page (title, base branch, test table).
+
+### [Part 1] Review round 1 - address - 2026-11-28 23:29
+- **Input:** reviewer COMMENT review (`Verdict: CHANGES`, sentinel
+  `cs593-hw3-review:phase=1:round=1:sha=04179c2`) on head `04179c2`:
+  1 Blocking, 4 Nonblocking, 1 Question; no inline threads. Workspace was clean,
+  on `hw3/issue-2069-loop`, equal to the PR head `04179c2` before any edit.
+- **Verification of the reviewer's evidence.** The reviewer's probe was not
+  posted, so I wrote the inputs from the review's descriptions into
+  `hw3/diag/r1_probe.py` and ran it on base (`uv run --no-sync python hw3/diag/r1_probe.py`
+  -> `hw3/evidence/06-repro-r1-probe-base.txt`) and on 3.1.4
+  (`uv run --directory /tmp --isolated --no-project --with "jinja2==3.1.4" python -I <clone>/hw3/diag/r1_probe.py`
+  -> `hw3/evidence/07-repro-r1-probe-oracle-3.1.4.txt`). Every value the review
+  quotes for T0, R3, N3-N5, S1-S8 and C10 rendering matched on base and on 3.1.4.
+- **Pipeline note:** `pipeline.py claim` for the new round-1 files was refused
+  ("File claims can be changed only before implementation completes"). This is a
+  stage rule, not a conflict. All new files are under this run's own `hw3/` tree.
+
+Findings:
+
+1. `smaller-trigger-untested` (Blocking). Claim: "strictly smaller inputs
+   trigger the same defect on base", but `test_repro_minimal_if_else` is called
+   the smallest and R3 was skipped on an undiagnosed mechanism claim.
+   - **Disposition:** actionable, fixed. Added `test_repro_smallest_if_else_without_read`:
+     `{% if 1 %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}` -> `set()`.
+     The base gives `{'x'}`, so it fails at the assertion. It has no read, so a
+     fix keyed on a later read cannot pass it. `test_repro_minimal_if_else`'s
+     docstring now reads "Minimal if/else followed by a read". I retracted the
+     log's "smallest" label and the "same mechanism" sentence in place.
+   - **Evidence:** `06-repro-r1-probe-base.txt` (T0 `['x']`, R3 `['a','x']`), `08-repro-r1-red-on-base.txt`.
+   - **Reviewer right? yes.** "Smallest" was false, and "same mechanism" was a
+     Part 2 claim made in Part 1.
+2. `controls-accept-wrong-rule` (Nonblocking). Claim: the controls catch
+   3.1.4-style rules only through body reads; a wrong "every copy stores, none
+   read first" rule passes all 922 tests yet breaks N4/N5 in `meta` and rendering.
+   - **Disposition:** actionable, fixed. Added `meta` controls
+     `second-elif-does-not-set` (N4 -> `{'a','b','c','x'}`),
+     `nested-if-does-not-cover-all-paths` (N5 -> `{'a','b','x'}`) and
+     `elif-test-reads-before-set` (N3 -> `{'a','x'}`). Added the new rendering
+     control `test_control_render_falls_back_to_context` for N4 (`'ctx'`),
+     N5 (`'ctx'`), C10 (`'ctx2'`) and N3 (`'2'`). All pass on base.
+   - **Evidence:** `08-repro-r1-red-on-base.txt` (all 16 controls pass);
+     `09-repro-r1-oracle-3.1.4-tests.txt`: 3.1.4 now fails **7** controls
+     (`meta`: N4, C9, C10, N3; render: N4, C10, N3), up from 2.
+   - **Reviewer right? yes**, for every base and 3.1.4 value, which I
+     reproduced. I did not re-run the reviewer's deliberately wrong mutant rule.
+     Writing a fix-shaped patch is Part 3 work, so the "922 passed" claim and
+     the N5 non-vacuity against that rule rest on the reviewer's run. N5 passes
+     on 3.1.4 too, so no oracle run of mine demonstrates N5 failing.
+3. `sibling-triggers-uncovered` (Nonblocking). Claim: S1-S8 are all misreported on
+   base, and checkpoint item 3 ("root/loop frame") understates the frames involved.
+   - **Disposition:** actionable, fixed. New reproductions:
+     `test_repro_if_elif_elif_else` (S8), `test_repro_nested_if_else_covers_all_paths`
+     (S1), `test_repro_block_set_in_both_branches` (S2),
+     `test_repro_tuple_set_in_both_branches` (S3), `test_repro_if_else_inside_macro`
+     (S6) and `test_repro_if_else_inside_block` (S7). All fail on base at the
+     assertion. **S4 (`macro` in both branches) and S5 (`import` in both
+     branches) are out of scope, not asserted.** They are misreported on base
+     too (`['a','m']`, `['a','x']`), and the contract also says `{'a'}`. But the
+     issue is about names assigned with `set`; `macro`/`import` are different
+     statements, so I am not making Part 3 responsible for them. Part 3 must
+     record their before/after values. Checkpoint item 3 now says "every frame
+     the tracker enters (root, `for`, macro, block)", with R5/S6/S7 as evidence.
+   - **Evidence:** `06-repro-r1-probe-base.txt`, `08-repro-r1-red-on-base.txt`.
+     On 3.1.4 the multi-elif S8 passes, like R1/R4: the regression is `elif`-shaped.
+   - **Reviewer right? yes.** "root/loop frame" was an over-narrow statement from my own probe set.
+4. `a1-ambiguity-inconsistent` (Question). Claim: under the adopted "uses from
+   the context" reading, A1 has the definite answer `{'a'}` for the same reason
+   as R3, so calling A1 ambiguous and R3 unambiguous is inconsistent.
+   - **Answer / disposition:** actionable (documentation). I reclassified A1
+     from "ambiguous" to **known deviation, out of the issue's scope**. Under the
+     adopted reading its contract value is `{'a'}`. But `x` is not assigned on
+     every path, so A1 does not match the issue's trigger, and base and 3.1.4
+     behave identically (`['a','x']`, `05-...`, `03-repro-oracle-3.1.4.txt`,
+     `06/07-repro-r1-probe-*.txt`). For Part 3, A1 is a **non-goal**: not
+     asserted either way, but the fix must record A1's value before and after,
+     so any change is visible. Scope rule used from now on: *trigger* = a name
+     assigned with `set` on every path through an `if` before any read;
+     *expectations* = the contract.
+   - **Reviewer right? yes.** My labelling was inconsistent.
+5. `context-names-foreign-ref` (Nonblocking). Claim: `hw3/context.md` names
+   another run's branch outside the mandated listing.
+   - **Disposition:** actionable, fixed. `context.md` now only points to
+     `hw3/evidence/00-blinding-refs.txt`. The mandated listing and the
+     not-read statement in this log are unchanged. No content from another run
+     was ever read; the reviewer found no contamination either.
+   - **Reviewer right? yes.**
+6. `oracle-test-cmd-elided` (Nonblocking). Claim: the log elides the 3.1.4
+   test-file command (`"...pytest.main([...])"`).
+   - **Disposition:** actionable, fixed. I restored the exact command in place
+     in the "Red run on base" entry. The re-run for round 1 used the same
+     spelling (see below).
+   - **Reviewer right? yes.**
+
+Re-run checks on the edited tree (production source unchanged from `base_sha`):
+- `uv run --no-sync python -m pytest -v --tb=short tests/test_issue_2069.py` ->
+  `08-repro-r1-red-on-base.txt`: **11 failed, 16 passed**. Every failure is an
+  `AssertionError` at the `assert`, and the extra elements are exactly the
+  every-path-assigned names (`output`, `x`, or `x`/`y`). No collection or fixture errors.
+- `uv run --directory /tmp --isolated --no-project --with "jinja2==3.1.4" --with "pytest==8.3.4" python -I -c "import sys, jinja2, pytest; print('jinja2', jinja2.__version__, 'from', jinja2.__file__, flush=True); sys.exit(pytest.main(['-p', 'no:cacheprovider', '-v', '--tb=line', '/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py']))"`
+  -> `09-repro-r1-oracle-3.1.4-tests.txt`: **15 failed, 12 passed**. The
+  reporter, `if/elif/else` and multi-`elif` reproductions pass on 3.1.4. Seven
+  controls fail there. No release passes all 27 tests.
+- `uv run --no-sync python -m pytest -v --tb=short` (full suite) ->
+  `10-repro-r1-full-suite-head.txt`: **11 failed, 925 passed**. That is the 909
+  baseline plus 16 controls passing, and exactly the 11 reproductions failing.
+- `ruff 0.8.4` `check --no-fix` and `format --check` on `tests/test_issue_2069.py`
+  and `hw3/diag/` pass. The first check flagged an over-long docstring line in
+  `r1_probe.py`, which I wrapped (docstring only; the evidence output is unaffected).
+- **Agent misstep?** yes, all caught by the reviewer: the false "smallest"
+  label, a mechanism claim made before diagnosis, the inconsistent A1 label, a
+  foreign ref name in `context.md`, an elided command, and "root/loop frame"
+  stated too narrowly.
+- **Screenshot:** the round-1 red run (11 failed, 16 passed) and the 3.1.4
+  oracle run showing seven controls failing.

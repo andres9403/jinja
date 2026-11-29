@@ -26,8 +26,9 @@
 
 ## Constraints
 
-- Integrity limits and blinding from `cs593-hw3-conventions` apply; other runs'
-  refs (`hw3/issue-2069`) are not read (`hw3/evidence/00-blinding-refs.txt`).
+- Integrity limits and blinding from `cs593-hw3-conventions` apply; refs from
+  other runs, if any, are listed only in `hw3/evidence/00-blinding-refs.txt`
+  and are not read.
 - Oracle releases (3.1.4, 3.1.5) are run only in throwaway uv environments
   outside the clone; never vendored or copied.
 - No assignment-specific constraints beyond the above were stated in the launch prompt.
