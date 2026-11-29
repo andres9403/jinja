@@ -14,7 +14,7 @@
 | `target` | `jinja2.meta.find_undeclared_variables(ast)` (`src/jinja2/meta.py:34`) |
 | `mode` | `loop` (gh-pr-pipeline profile `cs593-hw3`, author agent Claude in its own session) |
 | `pr_base` | `hw3/base-3.1.6` (verified `origin/hw3/base-3.1.6` = `base_sha` before push) |
-| `pr` | pending (set after the draft PR is opened) |
+| `pr` | `https://github.com/andres9403/jinja/pull/1` (draft, base `hw3/base-3.1.6`) |
 
 ## Environment
 
