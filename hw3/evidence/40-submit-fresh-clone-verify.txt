@@ -1,0 +1,47 @@
+# Fresh local clone (git clone -b hw3/issue-2069 ~/jinja <scratch>) verification of HW3.md commands, 2026-11-28 20:32
+++ git log --oneline -1
+2627fde Add HW3.md and README banner for #2069 submission
+++ uv venv -q .venv --python 3.11
+++ uv pip install -q -p .venv/bin/python -e . -r requirements/tests.txt
+++ .venv/bin/python -c 'import jinja2; print(jinja2.__file__, jinja2.__version__)'
+<scratch>/freshclone/src/jinja2/__init__.py 3.1.6
+++ git checkout 15206881c006c79667fe5154fe80c01c65410679 -- src/jinja2/idtracking.py
+++ .venv/bin/python -m pytest -v --tb=short tests/test_issue_2069.py
+++ tail -1
+======================== 32 failed, 33 passed in 0.29s =========================
+++ .venv/bin/python hw3/diag/repro_2069.py
+++ tail -1
+MISMATCH
+++ git checkout HEAD -- src/jinja2/idtracking.py
+++ git status --porcelain
+++ .venv/bin/python -m pytest -v --tb=short tests/test_issue_2069.py
+++ tail -1
+============================== 65 passed in 0.18s ==============================
+++ .venv/bin/python hw3/diag/repro_2069.py
+++ tail -1
+MATCH
+++ .venv/bin/python -m pytest -v --tb=short
+++ tail -1
+============================= 974 passed in 3.89s ==============================
+++ uvx ruff@0.8.4 check src/jinja2/idtracking.py tests/test_issue_2069.py
+All checks passed!
+++ uvx ruff@0.8.4 format --check src/jinja2/idtracking.py tests/test_issue_2069.py
+2 files already formatted
+++ uv pip install -q -p .venv/bin/python -r requirements/typing.txt
+++ .venv/bin/mypy
+Success: no issues found in 25 source files
++++ mktemp -d -p <scratch>
+++ B=<scratch>/tmp.6UFO2imXfX
+++ git archive 15206881c006c79667fe5154fe80c01c65410679 src
+++ tar -x -C <scratch>/tmp.6UFO2imXfX
+++ PYTHONPATH=<scratch>/tmp.6UFO2imXfX/src
+++ .venv/bin/python hw3/diag/oracle_matrix.py <scratch>/tmp.6UFO2imXfX/base.json
+++ tail -1
+0 disagreement(s) between written expectations and runtime oracle
+++ .venv/bin/python hw3/diag/oracle_matrix.py <scratch>/tmp.6UFO2imXfX/patched.json
+++ tail -1
+0 disagreement(s) between written expectations and runtime oracle
+++ .venv/bin/python hw3/diag/parity.py <scratch>/tmp.6UFO2imXfX/base.json <scratch>/tmp.6UFO2imXfX/patched.json
+++ tail -1
+9970 renders compared (sync + async), 0 differ
+++ set +x

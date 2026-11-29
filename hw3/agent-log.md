@@ -266,3 +266,20 @@ Student prompt (verbatim): `/cs593-hw3-fix-validate` (no extra guidance; scope =
   5. **Elif tests:** a read in an `elif` test is attributed only to that `elif`'s branch. This is conservative, because any branch reading first makes the whole frame `resolve`.
   6. **Scope:** the pre-3.1.5 plain `if/else` case is fixed too, per the accepted default scope.
 - **Agent misstep?** no
+
+---
+
+Student prompt (verbatim): `/cs593-hw3-submit-report`
+
+### [Part 4] HW3.md, README banner, fresh-clone verification - 2026-11-28 20:33
+- **Action:** Wrote `HW3.md` and prepended a 3-line banner to `README.md` (upstream content otherwise intact), committed as `2627fde`. Then ran every HW3.md command in a fresh `git clone -b hw3/issue-2069 ~/jinja <scratch>`.
+- **Observation (`hw3/evidence/40-submit-fresh-clone-verify.txt`):** jinja2 3.1.6 imported from the fresh clone. Base `idtracking.py`: `32 failed, 33 passed` and `MISMATCH`. Fix restored: `65 passed` and `MATCH`. Full suite `974 passed`. ruff and mypy clean. Oracle `0 disagreement(s)` on both runtimes, parity `9970 renders ... 0 differ`.
+- **Decision:** `origin` (andres9403/jinja, public fork) has no tag `3.1.6` (`git ls-remote --tags origin 3.1.6` is empty), so HW3.md uses `base_sha` everywhere. The GitHub clone URL in HW3.md can only be checked after the push.
+- **Agent misstep?** no
+- **Screenshot:** none
+
+### [Part 4] Reflection report draft - 2026-11-28 20:33
+- **Action:** Wrote `hw3/report/report.md` from the log, checkpoints and evidence only, and built `report.pdf` with `pandoc --pdf-engine=xelatex` (7 pages). The 12 screenshot slots point to `hw3/report/screenshots/NN-*.png`, which do not exist yet, so pandoc shows their captions. Student judgments are marked `TODO(student)`.
+- **Observation:** I checked my figures against git: the report first said `idtracking.py (+14/-4)`, but `git show --numstat b7faa25` gives `17 4`. Corrected before building.
+- **Agent misstep?** yes, small: a line count quoted from memory was wrong, caught by checking `--numstat`.
+- **Screenshot:** none
