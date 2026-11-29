@@ -1,0 +1,26 @@
+# 65 compare fresh-clone verification of HW3.md section 6
+# clone: git clone -b hw3/issue-2069 ~/jinja <scratch>/fresh at 5aa4445 (submission branch not yet pushed; GitHub clone pending push)
+# origin set to https://github.com/andres9403/jinja.git; git fetch origin hw3/issue-2069-loop -> d99b37e9b70aa5756e77b739c7b77d152765feda
+# command: hw3/comparison/scripts/run_grid.sh <scratch>/grid2 --oracle
+
+## 61 grid
+  [base x run1] 32 failed, 33 passed in 0.08s
+  [base x run2] 23 failed, 42 passed in 0.09s
+  [base x full] 909 passed in 3.94s
+  [r1 x run1] 65 passed in 0.10s
+  [r1 x run2] 14 failed, 51 passed in 0.14s
+  [r1 x full] 909 passed in 2.51s
+  [r2 x run1] 65 passed in 0.12s
+  [r2 x run2] 65 passed in 0.16s
+  [r2 x full] 909 passed in 0.09s
+
+## 62 summary
+## base: templates with under-reports 0; over-reported names 51; render diffs vs base: default 0, strict 0
+## r1: templates with under-reports 3; over-reported names 8; render diffs vs base: default 8, strict 8
+## r2: templates with under-reports 3; over-reported names 7; render diffs vs base: default 0, strict 0
+
+## comparison with the committed evidence (scratch paths, blank lines and pytest timings normalised)
+61-compare-grid.txt: identical
+62-compare-coverage.txt: identical
+64-compare-cross-probe.txt: identical
+63-compare-static.txt: replaced by this run's output (adds 'added lines' and the identical-lines list; numstat, functions, ruff, mypy unchanged)

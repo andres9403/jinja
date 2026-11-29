@@ -3,6 +3,7 @@
 10	0	CHANGES.rst
 17	4	src/jinja2/idtracking.py
 functions touched: ['FrameSymbolVisitor.visit_If', 'Symbols.branch_update']
+added lines: 14
 ruff check: All checks passed!
 ruff format: 1 file already formatted
 mypy: Success: no issues found in 25 source files
@@ -10,6 +11,15 @@ mypy: Success: no issues found in 25 source files
 10	0	CHANGES.rst
 58	8	src/jinja2/idtracking.py
 functions touched: ['FrameSymbolVisitor._note_nested_loads', 'FrameSymbolVisitor.visit_AssignBlock', 'FrameSymbolVisitor.visit_Block', 'FrameSymbolVisitor.visit_CallBlock', 'FrameSymbolVisitor.visit_FilterBlock', 'FrameSymbolVisitor.visit_For', 'FrameSymbolVisitor.visit_If', 'FrameSymbolVisitor.visit_Macro', 'FrameSymbolVisitor.visit_OverlayScope', 'FrameSymbolVisitor.visit_Scope', 'FrameSymbolVisitor.visit_With', 'Symbols.__init__', 'Symbols.branch_update', 'Symbols.copy']
+added lines: 51
 ruff check: All checks passed!
 ruff format: 1 file already formatted
 mypy: Success: no issues found in 25 source files
+## identical added lines (whitespace-stripped, non-empty) in both production diffs:
+  ):
+  and sym.loads.get(target) == (VAR_LOAD_UNDEFINED, None)
+  continue
+  for sym in branch_symbols
+  if all(
+  name in sym.stores
+  self.loads[target] = (VAR_LOAD_UNDEFINED, None)
