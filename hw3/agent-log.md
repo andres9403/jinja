@@ -283,3 +283,9 @@ Student prompt (verbatim): `/cs593-hw3-submit-report`
 - **Observation:** I checked my figures against git: the report first said `idtracking.py (+14/-4)`, but `git show --numstat b7faa25` gives `17 4`. Corrected before building.
 - **Agent misstep?** yes, small: a line count quoted from memory was wrong, caught by checking `--numstat`.
 - **Screenshot:** none
+
+### [Part 4] Publish approval - 2026-11-28 20:57
+- **Student intervention (verbatim):** push question -> "Push and set default (Recommended)"; due date / channel -> "tomorrow and I am in charge on manual submission".
+- **Action:** Recorded the due date (2026-11-29) and manual submission in `hw3/context.md`. Then `git push -u origin hw3/issue-2069` and `gh repo edit andres9403/jinja --default-branch hw3/issue-2069`.
+- **Agent misstep?** no
+- **Screenshot:** none

@@ -31,3 +31,6 @@
 ## Constraints
 
 - No student-specific constraints were stated beyond the base version `3.1.6`.
+- Due date: 2026-11-29 (student: "tomorrow", asked on 2026-11-28).
+- Submission channel: manual submission by the student.
+- Publication: branch `hw3/issue-2069` pushed to `origin` and set as the fork's default branch (student-approved).
