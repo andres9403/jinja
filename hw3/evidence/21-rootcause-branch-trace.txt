@@ -1,0 +1,139 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+==============================================================================
+R2 failing: if/else both set, then read
+source: {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=0 has_else=True
+  branch_update on S0 (level 0), stores before = []
+    body copy S1: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    elif copy S2: stores=[] loads={l_0_a: resolve}
+    else copy S3: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    merged loads before fix-up = {l_0_a: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = ['x']; store count per name = {'x': 2} of 3 copies
+    loads after = {l_0_a: resolve, l_0_x: resolve}
+find_undeclared_variables -> ['a', 'x']
+
+==============================================================================
+C1 control: if only sets, then read
+source: {% if a %}{% set x = 1 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=0 has_else=False
+  branch_update on S0 (level 0), stores before = []
+    body copy S1: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    elif copy S2: stores=[] loads={l_0_a: resolve}
+    else copy S3: stores=[] loads={l_0_a: resolve}
+    merged loads before fix-up = {l_0_a: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = ['x']; store count per name = {'x': 1} of 3 copies
+    loads after = {l_0_a: resolve, l_0_x: resolve}
+find_undeclared_variables -> ['a', 'x']
+
+==============================================================================
+C6 control: set before if, both branches re-set
+source: {% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=0 has_else=True
+  branch_update on S0 (level 0), stores before = ['x']
+    body copy S1: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    elif copy S2: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    else copy S3: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    merged loads before fix-up = {l_0_a: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = []; store count per name = {} of 3 copies
+    loads after = {l_0_a: resolve, l_0_x: undefined}
+find_undeclared_variables -> ['a']
+
+==============================================================================
+R4 failing: if/elif/else all set
+source: {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=1 has_else=True
+  visit_If(line 1) on S1 elif_nodes=0 has_else=False
+    branch_update on S1 (level 0), stores before = []
+      body copy S2: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      elif copy S3: stores=[] loads={l_0_a: resolve, l_0_b: resolve}
+      else copy S4: stores=[] loads={l_0_a: resolve, l_0_b: resolve}
+      merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      names fixed up (union - self.stores) = ['x']; store count per name = {'x': 1} of 3 copies
+      loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+  branch_update on S0 (level 0), stores before = []
+    body copy S5: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    elif copy S1: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+    else copy S6: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = ['x']; store count per name = {'x': 3} of 3 copies
+    loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+find_undeclared_variables -> ['a', 'b', 'x']
+
+==============================================================================
+C9 control: test_regression issue-1253 template (body reads a.b first)
+source: {% if True %}{{ a.b }}{% set a = 1 %}{% elif False %}{% set a = 2 %}{% else %}{% set a = 3 %}{% endif %}{{ a }}
+visit_If(line 1) on S0 elif_nodes=1 has_else=True
+  visit_If(line 1) on S1 elif_nodes=0 has_else=False
+    branch_update on S1 (level 0), stores before = []
+      body copy S2: stores=['a'] loads={l_0_a: undefined}
+      elif copy S3: stores=[] loads={}
+      else copy S4: stores=[] loads={}
+      merged loads before fix-up = {l_0_a: undefined}
+      names fixed up (union - self.stores) = ['a']; store count per name = {'a': 1} of 3 copies
+      loads after = {l_0_a: resolve}
+  branch_update on S0 (level 0), stores before = []
+    body copy S5: stores=['a'] loads={l_0_a: resolve}
+    elif copy S1: stores=['a'] loads={l_0_a: resolve}
+    else copy S6: stores=['a'] loads={l_0_a: undefined}
+    merged loads before fix-up = {l_0_a: undefined}
+    names fixed up (union - self.stores) = ['a']; store count per name = {'a': 3} of 3 copies
+    loads after = {l_0_a: resolve}
+find_undeclared_variables -> ['a']
+
+==============================================================================
+N4 control: second elif does not set (shared elif copy)
+source: {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% elif c %}{% else %}{% set x = 4 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=2 has_else=True
+  visit_If(line 1) on S1 elif_nodes=0 has_else=False
+    branch_update on S1 (level 0), stores before = []
+      body copy S2: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      elif copy S3: stores=[] loads={l_0_a: resolve, l_0_b: resolve}
+      else copy S4: stores=[] loads={l_0_a: resolve, l_0_b: resolve}
+      merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      names fixed up (union - self.stores) = ['x']; store count per name = {'x': 1} of 3 copies
+      loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+  visit_If(line 1) on S1 elif_nodes=0 has_else=False
+    branch_update on S1 (level 0), stores before = ['x']
+      body copy S5: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      elif copy S2: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      else copy S6: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      names fixed up (union - self.stores) = []; store count per name = {} of 3 copies
+      loads after = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+  branch_update on S0 (level 0), stores before = []
+    body copy S7: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    elif copy S1: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+    else copy S8: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = ['x']; store count per name = {'x': 3} of 3 copies
+    loads after = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+find_undeclared_variables -> ['a', 'b', 'c', 'x']
+
+==============================================================================
+S1 failing: nested if/else in body, all paths set
+source: {% if a %}{% if b %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+visit_If(line 1) on S0 elif_nodes=0 has_else=True
+  visit_If(line 1) on S1 elif_nodes=0 has_else=True
+    branch_update on S1 (level 0), stores before = []
+      body copy S2: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      elif copy S3: stores=[] loads={l_0_a: resolve, l_0_b: resolve}
+      else copy S4: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+      names fixed up (union - self.stores) = ['x']; store count per name = {'x': 2} of 3 copies
+      loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+  branch_update on S0 (level 0), stores before = []
+    body copy S1: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+    elif copy S5: stores=[] loads={l_0_a: resolve}
+    else copy S4: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
+    names fixed up (union - self.stores) = ['x']; store count per name = {'x': 2} of 3 copies
+    loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
+find_undeclared_variables -> ['a', 'b', 'x']
+
+==============================================================================
+H8: final root-frame symbols (what meta's enter_frame can see)
+R2 failing: refs={'a': 'l_0_a', 'x': 'l_0_x'} loads={'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')} stores=['x']
+C1 control: refs={'a': 'l_0_a', 'x': 'l_0_x'} loads={'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')} stores=['x']
+identical (refs, loads, stores): True

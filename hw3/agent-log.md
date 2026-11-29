@@ -391,3 +391,349 @@ Re-run checks on the edited tree (production source unchanged from `base_sha`):
   stated too narrowly.
 - **Screenshot:** the round-1 red run (11 failed, 16 passed) and the 3.1.4
   oracle run showing seven controls failing.
+
+### [Part 1] Verify round 1 and human gate - 2026-11-29 (from PR and pipeline history)
+- **Observation:** the reviewer's verification (review `6101414355` on
+  `e1e297c`) marked all six findings Addressed. It re-ran its wrong-rule probe:
+  the new controls now reject it (`4 failed, 932 passed`). No further round.
+  The pipeline history shows the human approved phase 1 at the final gate
+  (`human_final -> approve`, 04:36 UTC) with no notes. So the `set`-only scope
+  rule stands: `macro`/`import`/A1 remain out-of-scope non-goals.
+- **Screenshot:** none.
+
+### [Part 2] Preconditions and claims - 2026-11-28 ~23:35
+- **Action:** pipeline `status` (phase 2/3, stage `implement`, PR 1,
+  branch `hw3/issue-2069-loop`); workspace clean and equal to the PR head
+  `e1e297c`; `pipeline.py claim` for the phase-2 files, plus the round-1 files
+  whose claim was refused during `address`. No conflict. Re-ran the Part 1
+  tests on the unmodified base:
+  `uv run --no-sync python -m pytest -q --tb=line tests/test_issue_2069.py` ->
+  `hw3/evidence/24-rootcause-part1-red-recheck.txt`.
+- **Observation:** `11 failed, 16 passed`; every failure is the expected assertion.
+- **Decision:** precondition met; `src/` stays pristine in this phase.
+- **Agent misstep?** no.
+- **Screenshot:** none.
+
+### [Part 2] History of the suspect code (up to base_sha) - 2026-11-28 ~23:38
+- **Action:** `uv run --no-sync python hw3/diag/rc_history.py` ->
+  `hw3/evidence/22-rootcause-history.txt`. It runs `git log` of
+  `src/jinja2/idtracking.py` at `base_sha`, `git blame -L 123,145` /
+  `-L 252,268` at `base_sha`, `git blame` of `tests/test_regression.py:753-760`,
+  `git merge-base --is-ancestor 66587ce 15206881`, `git show 66587ce` (stat,
+  message, `idtracking.py` and test diff), and the pre-change `branch_update`
+  and `visit_If` from `66587ce~1`.
+- **Observation:**
+  - Blame: the decision lines of `Symbols.branch_update`
+    (`src/jinja2/idtracking.py:124-129`, `:136-137`) and the issue-1253 test
+    (`tests/test_regression.py:753-760`) come from `66587ce` "Fix bug where set
+    would sometimes fail within if". It is an ancestor of `base_sha`, and its
+    commit date is 2024-12-21 = the 3.1.5 release date in `CHANGES.rst:15`.
+    Only tag `3.1.6` is present locally, so I cannot name 3.1.5 by tag.
+  - Its message: an "early optimization" assumed a name "set within all 3
+    standard branches of an if block" was "never being referenced and was only
+    ever being set", so it became undefined. The fix removes the optimization.
+  - The diff replaces a per-name branch *count* (`stores[target] += 1`, then
+    `if branch_count == len(branch_symbols): continue`) with a plain set union
+    minus `self.stores`. Every name stored in any branch now gets a fix-up load.
+  - `FrameSymbolVisitor.visit_If` (`:252-268`) is unchanged by that commit. It
+    always passes three copies: `[body_symbols, elif_symbols, else_symbols]`.
+- **Hypothesis / decision:** this is reading, not yet a mechanism. The
+  hypotheses below are tested by execution.
+- **Agent misstep?** no.
+- **Screenshot:** `git show 66587ce -- src/jinja2/idtracking.py` (the removed `branch_count` skip).
+
+### [Part 2] Hypotheses and predictions (written before the probes ran) - 2026-11-28 23:40
+- **H1** The extra name is produced by symbol analysis, not by the tracker or
+  the compiler: `Symbols.branch_update` (`idtracking.py:136-145`), called from
+  `FrameSymbolVisitor.visit_If` (`:268`), rewrites the frame's load for a name
+  stored in the branches. *Prediction:* for R2
+  (`{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}`), the
+  root's `l_0_x` is `('undefined', None)` after the branch copies are merged
+  and `('resolve', 'x')` after `branch_update` returns. For C6 (`set x` before
+  the `if`), `x` is already in `self.stores`, so the load stays `undefined`.
+- **H2** `branch_update` decides without regard to how many branches store the
+  name. *Prediction:* the names it fixes up are identical for R2 (both
+  branches store `x`) and C1 (only the body stores `x`), with the same resulting load.
+- **H3** The 3.1.4 -> 3.1.5 change in this behaviour is caused entirely by
+  `66587ce`'s `branch_update` change. *Prediction:* on the base, swapping in
+  the pre-change `branch_update` (from `66587ce~1`; diagnostic only) reproduces
+  the 3.1.4 oracle's per-test outcomes on `tests/test_issue_2069.py`
+  (`09-repro-r1-oracle-3.1.4-tests.txt`), and it fails the issue-1253 test
+  `tests/test_regression.py::test_load_parameter_when_set_in_all_if_branches`.
+- **H4** (expected to be refuted) "Restoring the branch-count skip would be
+  correct." *Prediction if H4 were true:* all 27 tests pass under the
+  counterfactual. *Expected instead:* R2 fails because `visit_If` always passes
+  an `elif` copy, which is empty when there is no `elif` (count 2 of 3), and C9
+  fails (see H5).
+- **H5** The pre-change rule broke C9 through merge order:
+  `self.loads.update(sym.loads)` runs over body, elif, else, so the `else`
+  copy's `('undefined', None)` for `l_0_a` overwrites the body copy's
+  `('resolve', 'a')` (body reads `a.b` before its `set`), and the count skip
+  never repairs it. *Prediction:* the trace of C9 shows the body copy with
+  `('resolve', 'a')`, the else copy with `('undefined', None)`, and a merged
+  value of `undefined` before the fix-up loop.
+- **H6** Each `elif` is analysed by a recursive `visit_If` on the single shared
+  `elif` copy, as an `if` without `else`. So for R4 the `elif` copy already
+  holds `('resolve', 'x')` before the outer merge, although every branch
+  assigns `x`. *Prediction:* the trace of R4 shows a nested `branch_update` on
+  the `elif` copy with branches `[elif body {x}, {}, {}]` producing
+  `('resolve', 'x')`. Consequence if confirmed: a branch copy's `resolve` load
+  does not mean "this branch reads the name first". It can also come from a
+  conservative nested merge.
+- **H7** (blast radius) The same `loads` drive runtime code generation, so the
+  compiled template contains a redundant `l_0_x = resolve('x')`. Rendering is
+  unchanged because every path assigns before reading. `meta.find_undeclared_variables`
+  is the only public API that reports the difference. *Prediction:* compiled
+  source for R2 contains `resolve('x')`, renders `'2'` with `x` in the context,
+  and the context receives a lookup for `x`.
+
+### [Part 2] Probe: branch_update trace (H1, H2, H5, H6) - 2026-11-28 ~23:41
+- **Action:** `uv run --no-sync python hw3/diag/rc_branch_trace.py` ->
+  `hw3/evidence/21-rootcause-branch-trace.txt`. It wraps
+  `Symbols.branch_update` and `FrameSymbolVisitor.visit_If` from the diag
+  script with read-only loggers that call the real functions; `src/` is
+  untouched. Cases: R2 and C1 (failing vs. passing control at the same shape),
+  C6, R4, C9, S1.
+- **Observation (good vs. bad dump):**
+  - R2: body copy `stores=['x']`, `elif` copy `stores=[]` (no `elif` in the
+    template, but the copy is still passed), else copy `stores=['x']`; merged
+    `l_0_x: undefined` *before* the fix-up; "names fixed up = ['x']; store
+    count {'x': 2} of 3 copies"; after: `l_0_x: resolve` -> reported.
+  - C1 (control): identical fix-up of `['x']` with count `1 of 3`, same `resolve`.
+  - C6 (control): `stores before = ['x']`, so the fix-up set is empty and
+    `l_0_x` stays `undefined` -> not reported.
+  - R4: a nested `visit_If` runs on the `elif` copy `S1` (the `elif` node as an
+    `if` with `elif_nodes=0 has_else=False`). Its `branch_update` sees
+    `[{x}, {}, {}]` (count 1 of 3) and writes `l_0_x: resolve` **into the
+    `elif` copy**. The outer merge then has count 3 of 3 and still fixes `x` up
+    to `resolve`.
+  - C9: body copy `l_0_a: resolve` (reads `a.b` before its `set`); `elif` copy
+    `resolve` (from its nested merge); else copy `undefined`. The merged value
+    before the fix-up is **`undefined`**, because the else copy is merged
+    last. Count 3 of 3. The base's unconditional fix-up restores `resolve`.
+  - S1: the nested `if/else` in the body yields `resolve` in the body copy
+    (nested count 2 of 3, because of the empty nested `elif` copy). The outer count is 2 of 3.
+- **Verdict:** **H1 CONFIRMED** (the load changes from `undefined` to `resolve`
+  inside `branch_update`; C6 never enters the fix-up). **H2 CONFIRMED** (R2 and
+  C1 are treated identically; the count is computed by my logger, not by the
+  base code). **H5 CONFIRMED** (merge order turns the body's `resolve` into
+  `undefined` before the fix-up). **H6 CONFIRMED** (the `elif` copy holds
+  `resolve` for `x` with no read, from its nested standalone-`if` analysis).
+  Consequence of H6: in a branch copy, `resolve` means "maybe read from
+  context *or* maybe unassigned on some sub-path", not "read before assignment".
+- **Agent misstep?** no.
+- **Screenshot:** `21-rootcause-branch-trace.txt`, the R2 vs. C6 blocks and the R4 nested block.
+
+### [Part 2] Probe: counterfactual pre-66587ce rule (H3, H4) - 2026-11-28 ~23:42
+- **Action:** `uv run --no-sync python hw3/diag/rc_counterfactual_pre66587ce.py`
+  -> `hw3/evidence/25-rootcause-counterfactual-pre66587ce.txt`. It monkeypatches
+  `Symbols.branch_update` in-process with its exact `66587ce~1` body (from
+  base history), then runs `tests/test_issue_2069.py` and
+  `tests/test_regression.py::test_load_parameter_when_set_in_all_if_branches`.
+  This is diagnostic only, not a proposed fix.
+- **Observation:** `16 failed, 12 passed`. I compared per-test outcomes on
+  `tests/test_issue_2069.py` against the 3.1.4 oracle
+  (`09-repro-r1-oracle-3.1.4-tests.txt`) with a small regex script: **27/27
+  identical, 15 failed in both**. The issue-1253 test fails with
+  `UndefinedError: 'a' is undefined`. My first comparison regex used `\S+`
+  and silently dropped the `[something else-2]` id (26/27); I corrected it to
+  `(.+?)` and re-ran.
+- **Verdict:** **H3 CONFIRMED.** Within this 27-test set plus the issue-1253
+  test, `66587ce`'s change to `branch_update` alone accounts for the whole
+  3.1.4 -> base difference. It is sufficient on these tests; I did not prove
+  that nothing else changed. **H4 REFUTED.** Restoring the count skip fixes
+  only the regression-shaped cases (R1, R4, S8). It leaves the plain
+  `if/else`, nested and frame cases failing (2 of 3 copies). It re-breaks
+  issue 1253 and the read-before-set controls (H5), and it fails N4
+  (second `elif` not assigning). From H6, the shared `elif` copy "stores" `x`
+  as soon as any one `elif` does, so the count treats N4's assignment-free
+  `elif c` path as covered.
+- **Agent misstep?** yes, minor: the `\S+` regex. Caught by the count mismatch (26 vs. 27).
+- **Screenshot:** the counterfactual run's PASSED/FAILED list next to `09-...`.
+
+### [Part 2] Predictions from the mechanism (written before running) - 2026-11-28 ~23:43
+Mechanism in one line: in any frame, a name stored by some `if` branch and not
+stored earlier in that frame (and not defined in an enclosing frame) gets
+`('resolve', name)`, whatever the coverage. So:
+- **P1** (fail) `{% with %}...{% endwith %}` frame with an all-branches `if/else`
+  -> base `{'a','x'}`, contract `{'a'}`.
+- **P2** (fail) `{% filter upper %}...{% endfilter %}` frame -> base `{'a','x'}`, contract `{'a'}`.
+- **P3** (fail) `{% call m() %}...{% endcall %}` body -> base `{'a','x'}`
+  (plus nothing else; `m` is defined), contract `{'a'}`.
+- **P4** (fail) `{% set out %}...{% endset %}` block body (an AssignBlock frame)
+  -> base `{'a','x'}`, contract `{'a'}`.
+- **P5** (fail) two consecutive `if/else`, each assigning `x` on every path ->
+  base `{'a','b','x'}` (the first `if` fixes `x` up), contract `{'a','b'}`.
+- **NM1** (near-miss, unchanged) `set x` at root, then a `for` loop whose
+  `if/else` re-assigns `x` on every path -> the loop frame's fix-up takes the
+  alias branch (`parent.find_ref('x')`), so `{'seq'}`, correct on base.
+- **NM2** (near-miss, unchanged) the `if` test reads `x`, both branches assign
+  -> `{'x'}`, correct (the read happens before any assignment).
+- **NM3** (near-miss, unchanged) body assigns `x`, else assigns `y`, both read
+  -> `{'a','x','y'}`, correct (each name is assigned on only one path).
+- **NM4** (near-miss, unchanged) P1's `with` frame with an `if` and no `else`
+  -> `{'a','x'}`, correct.
+
+### [Part 2] Probe: N4 trace (checks the H4 explanation) - 2026-11-28 ~23:44
+- **Action:** added N4 to `hw3/diag/rc_branch_trace.py` and re-ran it ->
+  `21-rootcause-branch-trace.txt`. My H4 verdict had explained N4 through the
+  shared `elif` copy without having traced N4.
+- **Observation:** `elif b` (sets `x`) and `elif c` (sets nothing) are
+  analysed one after the other on the same copy `S1`. When `elif c` is
+  visited, `S1` already has `stores=['x']`, and its sub-copies inherit that.
+  The outer merge then counts `x` in 3 of 3 copies, although the `elif c`
+  path never assigns `x`. The base result is still correct (`['a','b','c','x']`),
+  only because the base fixes up every stored name.
+- **Verdict:** the H4 explanation of N4 is **CONFIRMED** by observation. The
+  `elif` chain is modelled as a sequence of optional blocks in one copy, not
+  as mutually exclusive alternatives.
+- **Agent misstep?** partly: I wrote the N4 explanation before tracing N4. Fixed by tracing it.
+- **Screenshot:** the N4 block of `21-rootcause-branch-trace.txt`.
+
+### [Part 2] Probe: blast radius (H7) - 2026-11-28 ~23:44
+- **Action:** `uv run --no-sync python hw3/diag/rc_blast_radius.py` ->
+  `hw3/evidence/23-rootcause-blast-radius.txt`. It records the `git grep` of
+  `loads`/`branch_update` consumers, compiled `resolve` lines and the context
+  lookups of R2 vs. C6, and `meta` under async/sandbox/`StrictUndefined`.
+- **Observation:** `loads` consumers are `compiler.py:586-598`
+  (`enter_frame` emits `resolve`), `:603` (`leave_frame`), `:1649`
+  (`visit_Name` only checks for parameters), and `meta.py:29`. R2 compiles
+  `l_0_x = resolve('x')` and the context is asked for `x`, yet the render is
+  `'2'`. C6 has no `x` lookup. `StrictUndefined` renders R2 as `'2'` without
+  `x` in the context, because the lookup returns `missing` and is then
+  overwritten. Async, sandbox and `StrictUndefined` environments report the
+  same `['a','x']`.
+- **Verdict:** **H7 CONFIRMED.** The runtime effect is one redundant context
+  lookup per affected name (no output change). The only public API that
+  exposes the defect is `meta.find_undeclared_variables`. A fix in the shared
+  analysis changes generated code too, so rendering must be re-checked in Part 3.
+- **Agent misstep?** no.
+- **Screenshot:** none.
+
+### [Part 2] Probe: is meta the faulty decision? (H8) - 2026-11-28 ~23:44
+- **H8** (stated and probed in the same step; its prediction was not written
+  into the log beforehand): "the faulty decision is in
+  `meta.TrackingCodeGenerator.enter_frame`, which could skip names the frame
+  also stores". Prediction if H8 were right: the final root symbols of R2
+  (must exclude `x`) and C1 (must report `x`) differ in some way `meta` could use.
+- **Action:** the last section of `hw3/diag/rc_branch_trace.py` restores the
+  real functions and dumps `idtracking.symbols_for_node(ast)` for R2 and C1 ->
+  end of `21-rootcause-branch-trace.txt`.
+- **Observation:** both are
+  `refs={'a': 'l_0_a', 'x': 'l_0_x'}`, `loads={'l_0_a': ('resolve','a'), 'l_0_x': ('resolve','x')}`,
+  `stores=['x']`, i.e. `identical (refs, loads, stores): True`.
+- **Verdict:** **H8 REFUTED.** `meta` cannot separate a defect case from a
+  control using the frame state it receives; the coverage information is
+  already gone after `branch_update`. Filtering stored names in `meta` would
+  also drop C1's `x`, a true context read.
+- **Agent misstep?** no; the prediction was not pre-registered, which is noted above.
+- **Screenshot:** the two H8 lines.
+
+### [Part 2] Predictions run - 2026-11-28 ~23:44
+- **Action:** `uv run --no-sync python hw3/diag/rc_predictions.py` ->
+  `hw3/evidence/20-rootcause-predictions.txt`.
+- **Observation:** **9/9 predictions held**. P1 `with`, P2 `filter`, P3
+  `call`, P4 block `set` and P5 (two consecutive `if/else`) are all misreported on base
+  (`['a','x']`, `['a','b','x']`), where the contract gives `{'a'}`/`{'a','b'}`.
+  The near-misses are correct on base: NM1 `['seq']` (alias path), NM2 `['x']`
+  (read in the test), NM3 `['a','x','y']`, NM4 `['a','x']`.
+- **Agent misstep?** no.
+- **Screenshot:** `20-rootcause-predictions.txt`.
+
+### [Part 2] Clock note and housekeeping - 2026-11-28 23:45
+- **Agent misstep?** yes, repeated from Part 1: I wrote estimated times on
+  several Part 2 entries (23:35, 23:38, 23:43, 23:45, 23:47) before reading
+  the clock. The real reads were 23:40 and 23:45, so 23:47 was later than real
+  time. All were corrected to `~` approximations.
+- Ruff 0.8.4 flagged long lines and formatting in the new diag scripts. I
+  applied `ruff format` and wrapped two lines (diag scripts only), then
+  re-ran every Part 2 script so the committed evidence comes from the
+  committed code. The re-run outputs match the claims above: 9/9 predictions,
+  H8 `True`, counterfactual 27/27 identical to the 3.1.4 oracle.
+
+## Root cause
+
+**Location (at `base_sha` 15206881).**
+- `src/jinja2/idtracking.py:123-145`, `Symbols.branch_update`: the faulty
+  decision. Lines `124-129` collect every name stored by any branch and not
+  previously stored in the frame; lines `136-145` give each such name the
+  initial load `('resolve', name)`, or an alias to an enclosing frame's ref.
+- `src/jinja2/idtracking.py:252-268`, `FrameSymbolVisitor.visit_If`: builds
+  the branch information `branch_update` receives. It always passes three
+  copies (`body`, the whole `elif_` list, `else`), and analyses each `elif`
+  node as a standalone `if` without `else` on one shared copy.
+- `src/jinja2/meta.py:25-31`, `TrackingCodeGenerator.enter_frame`: reports
+  exactly the frame's `resolve` loads (where the symptom surfaces, not where
+  the decision is made; H8).
+
+**Mechanism.** For each `{% if %}`, `visit_If` analyses the body, the `elif`
+nodes and the `else` on separate copies of the frame's symbol table and merges
+them with `branch_update`. `branch_update` marks every name that some branch
+assigns, and that the frame had not assigned before the `if`, as "load from
+the context at frame entry" (`resolve`). It never asks whether *every* path
+through the `if` assigns the name before reading it (H1, H2). So a name
+assigned in all branches ends up in exactly the same frame state as a name
+assigned in only one branch (H8). The compiler then emits a redundant
+`l_N_x = resolve('x')`, harmless at runtime because every path overwrites it
+(H7). `find_undeclared_variables`, which returns precisely the frame's
+`resolve` loads, reports `x`. The per-branch data needed for a coverage
+decision is also distorted before the merge:
+- an absent `elif`/`else` yields an empty copy that looks like a branch
+  assigning nothing;
+- `elif`s are analysed as sequential optional blocks in one copy, not as
+  alternatives (H6, N4 trace);
+- `self.loads.update` lets a later branch's `undefined` overwrite an earlier
+  branch's `resolve` (H5).
+
+**Relation to the earlier change.** Before `66587ce` ("Fix bug where set would
+sometimes fail within if", issue 1253, first released in 3.1.5),
+`branch_update` skipped names stored in all `len(branch_symbols)` = 3 copies.
+That was an approximation of "assigned on every path" that failed both ways:
+- **Too strict:** plain `if/else` and nested `if`s count 2 of 3 because of the
+  empty `elif` copy, so they were already misreported in 3.1.4 (R2, S1).
+- **Too lax:** with a read-before-set in a branch (C9, C10), a read in an
+  `elif` test (N3), or an `elif` that does not assign (N4), the merge order or
+  the shared `elif` copy hid the context read. The name was initialised as
+  undefined: the runtime `UndefinedError` of issue 1253 and a missing `meta`
+  report.
+
+`66587ce` fixed the runtime bug by deleting the skip, so every branch-stored
+name now resolves. That is correct for rendering, but it turned the
+`elif`-shaped all-assigned cases (R1, R4, S8) into misreports: the regression
+in this issue. H3's counterfactual (base + pre-`66587ce` `branch_update`)
+reproduces the 3.1.4 oracle on all 27 tests and re-breaks the issue-1253 test.
+
+**General class of affected inputs.** In any frame (root, `for` body, macro,
+block, `with`, `filter`, `call`, `{% set %}` block), an `{% if %}` whose
+branches assign a name that is not assigned earlier in that frame, nor defined
+in an enclosing frame, gets that name reported. This happens whether or not
+every path assigns it, and whether or not it is ever read. The defect is the
+subset where every path assigns before any read (T0, R1-R5, S1-S3, S6-S8,
+P1-P5). Verified predictions: `20-rootcause-predictions.txt` (P1-P5 fail as
+predicted; NM1-NM4 keep their correct results).
+
+**Invariants a correct fix must preserve.**
+1. A name read before assignment on any path keeps a context load: in the
+   `if` test, an `elif` test, or a branch body before its own `set` (NM2, N3,
+   C9, C10, `tests/test_regression.py:753`). Do not reopen issue 1253:
+   rendering of those templates must still take the context value.
+2. A name not assigned on every path keeps its context load and its rendering
+   fallback: missing `else`, an `elif` that does not assign, or a nested `if`
+   that does not cover every path (C1, C2, C8, N4, N5).
+3. `elif`s are mutually exclusive alternatives. Coverage is "body, and each
+   `elif` body, and the `else` (an absent `else` is an unassigning path)", not
+   "3 copies", and not "one copy where any `elif` assigned". Nested `if`s
+   compose: S1 is covered, N5 is not.
+4. Names defined in an enclosing frame keep the alias path (NM1). Names
+   assigned before the `if` in the same frame are unaffected (C6).
+5. Every frame kind behaves the same (R5, S6, S7, P1-P4).
+6. Rendering output is unchanged everywhere. The all-paths-assigned case may
+   drop its redundant `resolve` from the generated code, but the full suite
+   (909 baseline) and the 16 Part 1 controls must stay green.
+7. Scope: A1 and `macro`/`import` in every branch are non-goals. They share
+   `Symbols.store`, so a fix in `branch_update` may change them; Part 3
+   records their before/after values instead of asserting them.
+
+**Not established.** That `66587ce` is the *only* behavioural change between
+3.1.4 and 3.1.5 in this area. H3 shows sufficiency on the 27 Part 1 tests
+plus the issue-1253 test, not exhaustiveness.

@@ -1,0 +1,33 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+$ git grep -n -E branch_update|symbols\.loads|\.find_load\(|VAR_LOAD_RESOLVE -- src/jinja2
+src/jinja2/compiler.py:18:from .idtracking import VAR_LOAD_RESOLVE
+src/jinja2/compiler.py:586:        for target, (action, param) in frame.symbols.loads.items():
+src/jinja2/compiler.py:589:            elif action == VAR_LOAD_RESOLVE:
+src/jinja2/compiler.py:603:            for target in frame.symbols.loads:
+src/jinja2/compiler.py:1649:            load = frame.symbols.find_load(ref)
+src/jinja2/idtracking.py:10:VAR_LOAD_RESOLVE = "resolve"
+src/jinja2/idtracking.py:67:            return self.parent.find_load(target)
+src/jinja2/idtracking.py:121:            self._define_ref(name, load=(VAR_LOAD_RESOLVE, name))
+src/jinja2/idtracking.py:123:    def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+src/jinja2/idtracking.py:145:            self.loads[target] = (VAR_LOAD_RESOLVE, name)
+src/jinja2/idtracking.py:268:        self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+src/jinja2/meta.py:29:        for _, (action, param) in frame.symbols.loads.items():
+
+R2 failing {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  compiled resolve lines: ["l_0_a = resolve('a')", "l_0_x = resolve('x')"]
+  render(a=False, x='FROM-CONTEXT') -> '2'
+  context lookups: ['a', 'x']
+  find_undeclared_variables: ['a', 'x']
+
+C6 control {% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  compiled resolve lines: ["l_0_a = resolve('a')"]
+  render(a=False, x='FROM-CONTEXT') -> '2'
+  context lookups: ['a']
+  find_undeclared_variables: ['a']
+
+enable_async=True: find_undeclared_variables(R2) -> ['a', 'x']
+SandboxedEnvironment: find_undeclared_variables(R2) -> ['a', 'x']
+undefined=StrictUndefined: find_undeclared_variables(R2) -> ['a', 'x']
+StrictUndefined render(R2, a=False) without x in context -> '2'
