@@ -1,0 +1,12 @@
+base_sha idtracking.py sha256[:16]: fa5979948a7bde93
+python: 3.11.13 /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/.venv/bin/python3
+base: /tmp/hw3-2069-cost-base/src/jinja2/__init__.py idtracking sha256[:16]=fa5979948a7bde93
+patched: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py idtracking sha256[:16]=c54c32273eb9fcf7
+
+| template | base ms | patched ms | ratio |
+|---|---|---|---|
+| reporter example (3-branch if/elif/else) | 0.8 | 1.0 | x1.25 |
+| 2000 flat for loops, each with an all-branches if | 1124.1 | 1323.6 | x1.18 |
+| for nested 60 deep, 20 all-branches ifs per level | 2203.3 | 4062.0 | x1.84 |
+| for nested 120 deep, one if/else innermost | 185.5 | 350.0 | x1.89 |
+| 999 elifs, each with a for loop | 400.1 | 409.9 | x1.02 |

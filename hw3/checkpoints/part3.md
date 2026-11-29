@@ -42,7 +42,9 @@
 - L3: nested-scope reads are over-approximated (no shadowing), so a loop target that reuses a later `if`'s name stays reported (as on base).
 - Non-goals: A1-kind names are still reported. `macro`/`import` in every branch are now not reported (contract-consistent behaviour change, recorded in `36-…`).
 - Intended observable change: one fewer `resolve()` context lookup per fixed name (`context_class` / `new_context` mapping).
-- Not separately tested beyond the existing suite: async parity, `Template.module` exports of the fixed names, custom extension nodes. Compile-time cost (extra AST walk per nested scope) was not measured.
+- Intended observable change (added in review round 1): a name read only by an `include` / `import … with context` / `from … import … with context` target before the branch's assignment is no longer reported. This is consistent with base's no-`if` form (`[]`; `meta` never follows includes), and rendering is unchanged (`37-…`/`38-…`, new control `test_control_other_template_reads_before_set`).
+- Not separately tested beyond the existing suite: async parity, `Template.module` exports of the fixed names, custom extension nodes. (The reviewer's round-1 differential covered async and module exports on 7,000 generated templates: 0 differences.)
+- Compile-time cost (revised in review round 1, `39-fix-r1-compile-cost.txt`): reporter example 0.8 -> 1.0 ms; flat 2000 loops x1.18; `for` nested 60-120 deep x1.84-x1.89; 999 `elif`s x1.02. This is the O(depth x size) extra AST walk per nested scope.
 - The fix is not "done" until the reviewer loop and the human gates accept it.
 
 Next: `cs593-hw3-submit-report` (after the reviewer loop and the final human gate).

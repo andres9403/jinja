@@ -3,7 +3,7 @@ All checks passed!
 [exit 0]
 
 $ uv run --isolated --no-project --with ruff==0.8.4 ruff format --check src/jinja2/idtracking.py tests/test_issue_2069.py hw3/diag
-16 files already formatted
+18 files already formatted
 [exit 0]
 
 $ uv run --no-sync --with mypy==1.14.0 mypy

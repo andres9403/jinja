@@ -17,6 +17,8 @@ assigned on only some paths and never read, and stores other than ``set``
 
 import pytest
 
+from jinja2 import DictLoader
+from jinja2 import Environment
 from jinja2 import meta
 
 REPORTER_TEMPLATE = """\
@@ -280,6 +282,46 @@ def test_control_reporter_template_renders(env, control, expected):
         "{% else %}{% set output = 3 %}{% endif %}{{ output }}"
     )
     assert tmpl.render(control=control, output="from-context") == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            "{% if a %}{% include 'inc.html' %}{% set x = 'p' %}"
+            "{% else %}{% set x = 'q' %}{% endif %}{{ x }}",
+            "<X>p",
+            id="include",
+        ),
+        pytest.param(
+            "{% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}"
+            "{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}"
+            "{{ x }}",
+            "[X]Xp",
+            id="import-with-context",
+        ),
+        pytest.param(
+            "{% if a %}{% from 'lib.html' import show with context %}{{ show() }}"
+            "{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}",
+            "[X]p",
+            id="from-import-with-context",
+        ),
+    ],
+)
+def test_control_other_template_reads_before_set(source, expected):
+    """Control: a template included or imported with context before the
+    branch assigns ``x`` still reads the context value.
+    """
+    env = Environment(
+        loader=DictLoader(
+            {
+                "inc.html": "<{{ x }}>",
+                "lib.html": "{% macro show() %}[{{ x }}]{% endmacro %}"
+                "{% set libv = x %}",
+            }
+        )
+    )
+    assert env.from_string(source).render(a=True, x="X") == expected
 
 
 # Expected-behavior matrix (Part 3). Every expectation follows the documented

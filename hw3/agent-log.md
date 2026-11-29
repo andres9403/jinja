@@ -1204,11 +1204,115 @@ rendering change; I will probe it and record it, not assert it.
   4. Observable change: the generated code drops one `resolve()` per fixed
      name. Visible to a custom `context_class` or a shared `new_context`
      mapping; intended (Part 2 invariant 6).
+     **[Added in review round 1, `include-import-meta-change`]:** a name that
+     only an `{% include %}` / `{% import … with context %}` /
+     `{% from … import … with context %}` target reads, before the branch's
+     assignment, is no longer reported (`inc` `['a','x']` -> `['a']`, `imp`
+     `['L','a','x']` -> `['L','a']`, `from` `['a','show','x']` ->
+     `['a','show']`). This is intended and consistent with base's no-`if`
+     form, which already gives `[]`, because `meta` analyses one AST and never
+     follows includes. Rendering is unchanged (the included template gets `x`
+     from `context.get_all()`; `37-…`/`38-…` differ only in `meta`), pinned
+     by `test_control_other_template_reads_before_set`.
   5. Compile time: one extra `find_all` walk per nested scope, at each
      enclosing frame level (O(depth x size)). I did not measure it; the full
      suite time did not visibly change.
+     **[Revised in review round 1, `compile-cost-unmeasured`]:** measured in
+     `39-fix-r1-compile-cost.txt` (analysis + codegen, same interpreter, best
+     of 5, alternating runs). Reporter example 0.8 -> 1.0 ms; 2000 flat
+     loops 1124 -> 1324 ms (x1.18); `for` 60 deep with 20 ifs per level
+     2203 -> 4062 ms (x1.84); `for` 120 deep 186 -> 350 ms (x1.89); 999
+     `elif`s with a loop each 400 -> 410 ms (x1.02). Flat templates are
+     barely affected; deep nesting costs up to ~1.9x at these synthetic
+     extremes. The reviewer found the maximum compilable depth unchanged (243
+     for both).
   6. Not separately tested beyond the existing full suite: async rendering
      parity, `Template.module` exports for the fixed names, and custom
      extension nodes. The analysis and code generation paths are shared, and
      the suite covers async, module exports and the bundled extensions.
 - **Agent misstep?** see Attempts 1 and 2 above.
+
+### [Part 3] Commit, push, checkpoint (recorded after the fact in review round 1) - 2026-11-29
+- Phase-3 commits `eb94cb6` (fix: `src/jinja2/idtracking.py`, `CHANGES.rst`)
+  and `2efb739` (validation tests + `hw3/`) were pushed append-only after
+  re-checking that `hw3/base-3.1.6` still equals `base_sha`. The checkpoint
+  comment (`cs593-hw3:phase=3:head=2efb739`) was posted, the PR description
+  updated, and `ready` recorded. The PR's non-draft state was left as the
+  human set it. I had not logged this step at the time.
+
+### [Part 3] Review round 1 - address - 2026-11-29 14:45
+- **Input:** reviewer COMMENT review `6104405859` (`Verdict: CHANGES`,
+  sentinel `cs593-hw3-review:phase=3:round=1:sha=2efb739`): 0 Blocking,
+  2 Nonblocking (`include-import-meta-change`, `compile-cost-unmeasured`); no
+  inline threads. The reviewer found **no counterexample**: ~11,000 generated
+  templates x 64 contexts, default/`StrictUndefined`/async/module, 0 render
+  differences, 0 names added by patched `meta`. Workspace clean, on
+  `hw3/issue-2069-loop`, equal to the PR head `2efb739`.
+- **Pipeline note:** `pipeline.py claim` for the round-1 files was refused
+  ("File claims can be changed only before implementation completes"), as in
+  earlier address stages; all new files are under this run's `hw3/`.
+
+Findings:
+
+1. `include-import-meta-change` (Nonblocking). Claim: "a name read only by an
+   `include`/`import … with context` target before the branch's assignment is
+   no longer reported … a user-visible `meta` change that the PR does not record".
+   - **Verification:** `hw3/diag/fix_r1_include_probe.py` (my own `lib.html`,
+     reproducing the review's quoted renderings), run under the base runtime
+     (PyPI 3.1.6, outside the clone) -> `37-fix-r1-include-base.txt` and on
+     the patched clone -> `38-fix-r1-include-patched.txt`. A `diff` of the two
+     shows only the three `meta` lines changed (`inc` `['a','x']`->`['a']`,
+     `imp` `['L','a','x']`->`['L','a']`, `from` `['a','show','x']`->`['a','show']`).
+     All 12 renderings are identical, and the no-`if` forms give `[]` on both.
+   - **Disposition:** actionable (documentation plus an optional control). I
+     recorded it as an intended, observable change in self-review item 4 and
+     in the checkpoint's limitations. I added the control
+     `test_control_other_template_reads_before_set` (include, import with
+     context, from-import with context; `a=True, x='X'` -> `'<X>p'`,
+     `'[X]Xp'`, `'[X]p'`). It passes on base and patched. It is a rendering
+     guard and does not assert the `meta` change, which is recorded, not
+     asserted, like S4/S5. `L`/`show` remain reported (A1-kind: imported in
+     one branch only).
+   - **Reviewer right? yes.** I had recorded S4/S5 and the removed lookup but missed this shape.
+2. `compile-cost-unmeasured` (Nonblocking). Claim: limitation 5 says "not
+   measured"; the reviewer measured +3% flat to x2.0 at 120-deep nesting.
+   - **Verification:** `hw3/diag/fix_r1_compile_cost.py` ->
+     `39-fix-r1-compile-cost.txt`. Same interpreter; base = candidate `src/`
+     with only `idtracking.py` reverted (hash == `base_sha`); best of 5,
+     alternating runs. Reporter example 0.8 -> 1.0 ms; flat 2000 loops x1.18;
+     60-deep x1.84; 120-deep x1.89; 999 `elif`s x1.02.
+   - **Disposition:** actionable (documentation). Limitation 5 and the
+     checkpoint now state the measured cost. No code change: the finding did
+     not require one, and the O(depth x size) walk is the documented design
+     trade-off.
+   - **Reviewer right? yes.** The cost exists and has the predicted shape. My
+     ratios differ somewhat from the reviewer's (flat +18% vs. +3%, 999
+     `elif`s +2% vs. +23%), which is machine and run variance on synthetic
+     worst cases; both show deep nesting roughly doubling.
+
+Re-run gate parts (the test file changed; production source did not):
+- **a/b** `uv run --no-sync python -m pytest -v --tb=short tests/test_issue_2069.py`
+  -> `30-fix-repro-green.txt` (overwritten): **65 passed** (62 + 3 new controls).
+- **c** `uv run --no-sync python hw3/diag/fix_oracle.py .` ->
+  `36-fix-nongoals.txt` (overwritten): 44 cases, 0 disagreements, `meta ==
+  expected` 44/44 (the oracle's case set is unchanged). `33-…` (base
+  runtime) not re-run: its inputs did not change.
+- **d** `uv run --no-sync python hw3/diag/fix_nonvacuity.py` ->
+  `31-fix-nonvacuity.txt` (overwritten): full revert **23 failed, 42
+  passed** (the same 23; the 3 new controls pass on base). Nested-scope
+  ablation **14 failed, 51 passed** (unchanged set).
+- **e** `uv run --no-sync python -m pytest -v --tb=short` ->
+  `32-fix-full-suite.txt` (overwritten): **974 passed**; all 909 baseline
+  tests unchanged and all 65 new tests pass. `35-fix-lint-typing.txt`
+  (overwritten): ruff check and format clean ("18 files already
+  formatted"), mypy 1.14.0 "Success". The first lint pass flagged long lines
+  and formatting in my new diag script `fix_r1_compile_cost.py`. I fixed
+  them and re-ran the cost measurement so `39-…` comes from the committed
+  script, which is why its numbers differ slightly from the first run.
+- **f** parity (`34-…`) not re-run: production source and its corpus
+  (render-control list, `MATRIX_RENDER`, probes) are unchanged. The
+  reviewer's independent differential covers the same question.
+- **Agent misstep?** yes: I did not probe include/import-with-context in the
+  matrix or the non-goal record, so a user-visible `meta` change went
+  unrecorded until the reviewer found it.
+- **Screenshot:** the `37-…` vs. `38-…` diff (only `meta` lines) and the `39-…` cost table.

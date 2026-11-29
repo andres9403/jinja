@@ -1,0 +1,27 @@
+Installed 2 packages in 10ms
+jinja2: 3.1.6 from /home/andresfel9403/.cache/uv/archive-v0/dEBC10x2342bm2Pz/lib/python3.11/site-packages/jinja2/__init__.py
+python: 3.11.13
+
+inc: {% if a %}{% include 'inc.html' %}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['a', 'x']
+   meta of the no-if form "{% include 'inc.html' %}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '<X>p'
+   render{'a': True} -> '<>p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
+
+imp: {% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['L', 'a', 'x']
+   meta of the no-if form "{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '[X]Xp'
+   render{'a': True} -> '[]p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
+
+from: {% if a %}{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['a', 'show', 'x']
+   meta of the no-if form "{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '[X]p'
+   render{'a': True} -> '[]p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
