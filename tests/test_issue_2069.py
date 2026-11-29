@@ -280,3 +280,242 @@ def test_control_reporter_template_renders(env, control, expected):
         "{% else %}{% set output = 3 %}{% endif %}{{ output }}"
     )
     assert tmpl.render(control=control, output="from-context") == expected
+
+
+# Expected-behavior matrix (Part 3). Every expectation follows the documented
+# contract of ``find_undeclared_variables``: the names the template uses from
+# the context on some execution path. ``matrix_meta_*`` cases are checked
+# against a runtime oracle in ``hw3/diag/fix_oracle.py``.
+IF_ELSE_X = "{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}"
+
+MATRIX_META = [
+    # Positive: every path assigns the name before anything can read it.
+    pytest.param(
+        # A with block is its own frame; its if/else covers every path.
+        "{% with %}" + IF_ELSE_X + "{% endwith %}",
+        {"a"},
+        id="positive-with-frame",
+    ),
+    pytest.param(
+        # A filter block is its own frame.
+        "{% filter upper %}" + IF_ELSE_X + "{% endfilter %}",
+        {"a"},
+        id="positive-filter-frame",
+    ),
+    pytest.param(
+        # A call block body is its own frame; m is defined in the template.
+        "{% macro m() %}{{ caller() }}{% endmacro %}"
+        "{% call m() %}" + IF_ELSE_X + "{% endcall %}",
+        {"a"},
+        id="positive-call-block-frame",
+    ),
+    pytest.param(
+        # A set block body is its own frame; out is assigned, then read.
+        "{% set out %}" + IF_ELSE_X + "{% endset %}{{ out }}",
+        {"a"},
+        id="positive-set-block-frame",
+    ),
+    pytest.param(
+        # The else block of a for loop is its own frame.
+        "{% for i in seq %}{% else %}" + IF_ELSE_X + "{% endfor %}",
+        {"a", "seq"},
+        id="positive-for-else-frame",
+    ),
+    pytest.param(
+        # Macro parameters a and b select the branch; c and d come from the
+        # context at the call.
+        "{% macro m(a, b) %}{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}"
+        "{% else %}{% set x = 3 %}{% endif %}{{ x }}{% endmacro %}{{ m(c, d) }}",
+        {"c", "d"},
+        id="positive-elif-chain-in-macro",
+    ),
+    pytest.param(
+        # The second if sees x already assigned by the first.
+        "{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}"
+        "{% if b %}{% set x = 3 %}{% else %}{% set x = 4 %}{% endif %}{{ x }}",
+        {"a", "b"},
+        id="positive-two-ifs-each-cover-all-paths",
+    ),
+    pytest.param(
+        # The elif branch covers its paths with a nested if/else.
+        "{% if a %}{% set x = 1 %}{% elif b %}{% if c %}{% set x = 2 %}"
+        "{% else %}{% set x = 3 %}{% endif %}{% else %}{% set x = 4 %}{% endif %}"
+        "{{ x }}",
+        {"a", "b", "c"},
+        id="positive-nested-if-in-elif-covers-all-paths",
+    ),
+    pytest.param(
+        # Reads inside each branch happen after that branch's assignment.
+        "{% if a %}{% set x = 1 %}{{ x }}{% else %}{% set x = 2 %}{{ x }}"
+        "{% endif %}",
+        {"a"},
+        id="positive-reads-in-branch-after-set",
+    ),
+    pytest.param(
+        # The loop reads x after the branch assigned it.
+        "{% if a %}{% set x = 1 %}{% for i in seq %}{{ x }}{% endfor %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a", "seq"},
+        id="positive-nested-scope-reads-after-set",
+    ),
+    pytest.param(
+        # Set block with a filter in one branch, plain set in the other.
+        "{% if a %}{% set x | upper %}v{% endset %}{% else %}{% set x = 'w' %}"
+        "{% endif %}{{ x }}",
+        {"a"},
+        id="positive-filtered-set-block",
+    ),
+    pytest.param(
+        # The loop body's if/else covers every path for y.
+        "{% if a %}{% for i in seq %}{% if i %}{% set y = 1 %}{% else %}"
+        "{% set y = 2 %}{% endif %}{{ y }}{% endfor %}{% endif %}",
+        {"a", "seq"},
+        id="positive-if-in-loop-in-if",
+    ),
+    # Near-misses: the name is read from the context on some path.
+    pytest.param(
+        # The test itself reads x before any branch runs.
+        "{% if x %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"x"},
+        id="near-miss-if-test-reads-name",
+    ),
+    pytest.param(
+        # Each branch assigns a different name; the other one is unassigned.
+        "{% if a %}{% set x = 1 %}{% else %}{% set y = 2 %}{% endif %}"
+        "{{ x }}{{ y }}",
+        {"a", "x", "y"},
+        id="near-miss-each-branch-sets-other-name",
+    ),
+    pytest.param(
+        # The loop runs before the if and reads x from the context.
+        "{% for i in seq %}{{ x }}{% endfor %}" + IF_ELSE_X,
+        {"a", "seq", "x"},
+        id="near-miss-loop-reads-before-the-if",
+    ),
+    pytest.param(
+        # The macro is called, and reads x, before the branch assigns x. It
+        # is defined before the if so that m itself is not a name assigned
+        # on only some paths (an out-of-scope case).
+        "{% macro m() %}{{ x }}{% endmacro %}"
+        "{% if a %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}"
+        "{{ x }}",
+        {"a", "x"},
+        id="near-miss-macro-reads-before-set",
+    ),
+    pytest.param(
+        # The with block reads x before the branch assigns it.
+        "{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a", "x"},
+        id="near-miss-with-in-branch-reads-before-set",
+    ),
+    pytest.param(
+        # The call block body reads x before the branch assigns it.
+        "{% macro m() %}{{ caller() }}{% endmacro %}"
+        "{% if a %}{% call m() %}{{ x }}{% endcall %}{% set x = 1 %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a", "x"},
+        id="near-miss-call-block-in-branch-reads-before-set",
+    ),
+    pytest.param(
+        # The assignment reads the old value of x first.
+        "{% if a %}{% set x = x ~ '1' %}{% else %}{% set x = '2' %}{% endif %}"
+        "{{ x }}",
+        {"a", "x"},
+        id="near-miss-assignment-reads-own-name",
+    ),
+    pytest.param(
+        # x is defined in the enclosing frame, so the loop never needs the
+        # context for it.
+        "{% set x = 0 %}{% for i in seq %}{% if i %}{% set x = 1 %}{% else %}"
+        "{% set x = 2 %}{% endif %}{{ x }}{% endfor %}{{ x }}",
+        {"seq"},
+        id="near-miss-outer-frame-defines-name",
+    ),
+    pytest.param(
+        # In the elif branch, the c-false path leaves x unassigned.
+        "{% if a %}{% set x = 1 %}{% elif b %}{% if c %}{% set x = 2 %}{% endif %}"
+        "{% else %}{% set x = 4 %}{% endif %}{{ x }}",
+        {"a", "b", "c", "x"},
+        id="near-miss-nested-if-in-elif-not-covering",
+    ),
+    pytest.param(
+        # Setting a namespace attribute is not an assignment of a name.
+        "{% set ns = namespace(v=0) %}{% if a %}{% set ns.v = 1 %}{% else %}"
+        "{% set ns.v = 2 %}{% endif %}{{ ns.v }}",
+        {"a"},
+        id="near-miss-namespace-attribute",
+    ),
+]
+
+MATRIX_RENDER = [
+    # On each path below, x is read before it is assigned, so the context
+    # value must still be used after any fix.
+    pytest.param(
+        "{% for i in seq %}{{ x }}{% endfor %}" + IF_ELSE_X,
+        {"a": True, "seq": [0], "x": "ctx"},
+        "ctx1",
+        id="loop-reads-before-the-if",
+    ),
+    pytest.param(
+        "{% if a %}{% macro m() %}{{ x }}{% endmacro %}{{ m() }}{% set x = 1 %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a": True, "x": "ctx"},
+        "ctx1",
+        id="macro-in-branch-reads-before-set",
+    ),
+    pytest.param(
+        "{% macro m() %}{{ x }}{% endmacro %}"
+        "{% if a %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}"
+        "{{ x }}",
+        {"a": True, "x": "ctx"},
+        "ctx1",
+        id="macro-reads-before-set",
+    ),
+    pytest.param(
+        "{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a": True, "x": "ctx"},
+        "ctx1",
+        id="with-in-branch-reads-before-set",
+    ),
+    pytest.param(
+        "{% macro m() %}{{ caller() }}{% endmacro %}"
+        "{% if a %}{% call m() %}{{ x }}{% endcall %}{% set x = 1 %}"
+        "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+        {"a": True, "x": "ctx"},
+        "ctx1",
+        id="call-block-in-branch-reads-before-set",
+    ),
+    pytest.param(
+        "{% if a %}{% set x = x ~ '1' %}{% else %}{% set x = '2' %}{% endif %}"
+        "{{ x }}",
+        {"a": True, "x": "ctx"},
+        "ctx1",
+        id="assignment-reads-own-name",
+    ),
+    pytest.param(
+        "{% set x = 0 %}{% for i in seq %}{% if i %}{% set x = 1 %}{% else %}"
+        "{% set x = 2 %}{% endif %}{{ x }}{% endfor %}{{ x }}",
+        {"seq": [0, 1], "x": "ctx"},
+        "210",
+        id="outer-frame-defines-name",
+    ),
+    pytest.param(
+        "{% if a %}{% set x = 1 %}{% elif b %}{% if c %}{% set x = 2 %}{% endif %}"
+        "{% else %}{% set x = 4 %}{% endif %}{{ x }}",
+        {"a": False, "b": True, "c": False, "x": "ctx"},
+        "ctx",
+        id="nested-if-in-elif-not-covering",
+    ),
+]
+
+
+@pytest.mark.parametrize(("source", "expected"), MATRIX_META)
+def test_matrix_meta(env, source, expected):
+    assert meta.find_undeclared_variables(env.parse(source)) == expected
+
+
+@pytest.mark.parametrize(("source", "context", "expected"), MATRIX_RENDER)
+def test_matrix_render(env, source, context, expected):
+    assert env.from_string(source).render(**context) == expected

@@ -1,0 +1,57 @@
+base runtime:    /home/andresfel9403/.cache/uv/archive-v0/xFHgig8M2vtT7WrM/lib/python3.11/site-packages/jinja2/__init__.py
+patched runtime: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+control[elif-body-reads-before-set]: identical
+control[elif-branch-does-not-set]: identical
+control[elif-test-reads-before-set]: identical
+control[filter-body-in-branch-reads-before-set]: identical
+control[for-body-in-branch-reads-before-set]: identical
+control[if-body-reads-before-set]: identical
+control[if-elif-without-else]: identical
+control[if-without-else]: identical
+control[nested-if-does-not-cover-all-paths]: identical
+control[second-elif-does-not-set]: identical
+control[set-before-if]: identical
+matrix-render[macro-in-branch-reads-before-set]: identical
+matrix[near-miss-assignment-reads-own-name]: identical
+matrix[near-miss-call-block-in-branch-reads-before-set]: identical
+matrix[near-miss-each-branch-sets-other-name]: identical
+matrix[near-miss-if-test-reads-name]: identical
+matrix[near-miss-loop-reads-before-the-if]: identical
+matrix[near-miss-macro-reads-before-set]: identical
+matrix[near-miss-namespace-attribute]: identical
+matrix[near-miss-nested-if-in-elif-not-covering]: identical
+matrix[near-miss-outer-frame-defines-name]: identical
+matrix[near-miss-with-in-branch-reads-before-set]: identical
+matrix[positive-call-block-frame]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+matrix[positive-elif-chain-in-macro]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['c', 'd', 'x'] -> ['c', 'd']
+matrix[positive-filter-frame]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+matrix[positive-filtered-set-block]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+matrix[positive-for-else-frame]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['a', 'seq', 'x'] -> ['a', 'seq']
+matrix[positive-if-in-loop-in-if]: lookups -['y'] +[]; resolve lines -["l_1_y = resolve('y')"] +[]; meta ['a', 'seq', 'y'] -> ['a', 'seq']
+matrix[positive-nested-if-in-elif-covers-all-paths]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'b', 'c', 'x'] -> ['a', 'b', 'c']
+matrix[positive-nested-scope-reads-after-set]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'seq', 'x'] -> ['a', 'seq']
+matrix[positive-reads-in-branch-after-set]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+matrix[positive-set-block-frame]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+matrix[positive-two-ifs-each-cover-all-paths]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'b', 'x'] -> ['a', 'b']
+matrix[positive-with-frame]: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+probe[A1-set-on-some-paths-never-read]: identical
+probe[L1-conditional-then-unconditional-set-in-branch]: identical
+probe[L2-partial-if-then-covering-if]: identical
+probe[L3-loop-target-same-name-before-if]: identical
+probe[S4-macro-in-both-branches]: lookups -['m'] +[]; resolve lines -["l_0_m = resolve('m')"] +[]; meta ['a', 'm'] -> ['a']
+probe[S5-import-in-both-branches]: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+render-control[set-block-in-branch-reads-before-set]: identical
+test_repro_block_set_in_both_branches: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+test_repro_if_elif_elif_else: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'b', 'c', 'x'] -> ['a', 'b', 'c']
+test_repro_if_else_inside_block: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+test_repro_if_else_inside_for_loop: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['seq', 'x'] -> ['seq']
+test_repro_if_else_inside_macro: lookups -['x'] +[]; resolve lines -["l_1_x = resolve('x')"] +[]; meta ['x'] -> []
+test_repro_minimal_if_elif_else: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'b', 'x'] -> ['a', 'b']
+test_repro_minimal_if_else: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'x'] -> ['a']
+test_repro_nested_if_else_covers_all_paths: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['a', 'b', 'x'] -> ['a', 'b']
+test_repro_reporter_example: lookups -['output'] +[]; resolve lines -["l_0_output = resolve('output')"] +[]; meta ['control', 'output'] -> ['control']
+test_repro_smallest_if_else_without_read: lookups -['x'] +[]; resolve lines -["l_0_x = resolve('x')"] +[]; meta ['x'] -> []
+test_repro_tuple_set_in_both_branches: lookups -['x', 'y'] +[]; resolve lines -["l_0_x = resolve('x')", "l_0_y = resolve('y')"] +[]; meta ['a', 'x', 'y'] -> ['a']
+
+templates: 52; render combinations compared: 7714
+combinations with a different output or exception: 0

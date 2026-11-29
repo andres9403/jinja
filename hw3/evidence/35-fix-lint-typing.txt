@@ -1,0 +1,20 @@
+$ uv run --isolated --no-project --with ruff==0.8.4 ruff check --no-fix src/jinja2/idtracking.py tests/test_issue_2069.py hw3/diag
+All checks passed!
+[exit 0]
+
+$ uv run --isolated --no-project --with ruff==0.8.4 ruff format --check src/jinja2/idtracking.py tests/test_issue_2069.py hw3/diag
+16 files already formatted
+[exit 0]
+
+$ uv run --no-sync --with mypy==1.14.0 mypy
+Success: no issues found in 25 source files
+[exit 0]
+
+$ pre-commit hooks trailing-whitespace / end-of-file-fixer (equivalent check) on ['src/jinja2/idtracking.py', 'tests/test_issue_2069.py', 'CHANGES.rst']
+src/jinja2/idtracking.py | trailing-whitespace lines: [] | ends with single newline: True
+tests/test_issue_2069.py | trailing-whitespace lines: [] | ends with single newline: True
+CHANGES.rst | trailing-whitespace lines: [] | ends with single newline: True
+
+Skipped: tox envs not run as tox (style = pre-commit; ruff + hooks above cover it),
+docs build (sphinx -W) not run: CHANGES.rst entry mirrors the existing format;
+pyright not run (not in tox/CI).

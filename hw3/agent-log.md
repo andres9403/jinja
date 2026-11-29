@@ -908,3 +908,307 @@ Re-run checks:
   a loose count filter (13 vs. 11) during verification.
 - **Screenshot:** `26-…` Part A (`identical input: True`) next to Part B's
   K2 `'CTX1'`, and the Part C ablation failures.
+
+### [Part 2] Verify round 1 and human gate - 2026-11-29 (from PR and pipeline history)
+- **Observation:** the verifier (review `6103703478` on `9640d37`) marked all
+  three findings Addressed. It independently re-ran its "reads only where the
+  visitor sees them" wrong rule: the new controls reject it (`9 failed, 23 passed`).
+  It confirmed P6 is pre-existing (same on 3.1.4). It flagged that the PR
+  was marked ready for review at 16:03 UTC by the shared account (not by this
+  author session). The human approved phase 2 at the final gate (16:21 UTC)
+  with no notes, so the diagnosis, invariants 1-7 and the non-goals (A1,
+  `macro`/`import`, P6) are the Part 3 contract. The PR draft state is left as
+  the human set it.
+
+### [Part 3] Preconditions and claims - 2026-11-29 11:27
+- **Action:** pipeline `status` (phase 3/3, `implement`, PR 1); workspace
+  clean, on `hw3/issue-2069-loop`, equal to the PR head `9640d37`. Claimed
+  `src/jinja2/idtracking.py`, `CHANGES.rst` and the phase-3 `hw3/` files, plus
+  the phase-2 round-1 files whose claim was refused during `address`. No conflict.
+- **Reading for the design** (base files): `parser.py:255-271` (each `elif`
+  becomes an `If` node in `result.elif_` with empty `elif_`/`else_`);
+  `compiler.py` child frames via `frame.inner()`: `macro_body` `:618` (macro
+  and call block), `For` `:1182-1207`, `FilterBlock` `:1360`, `With` `:1371`,
+  `AssignBlock` `:1615`, `Scope` `:1955`, `OverlayScope` `:1968`. These are
+  exactly the nodes where `FrameSymbolVisitor` stops (`idtracking.py:270-318`,
+  plus `Block`). `git show 033c200`: a new changelog version starts as
+  `Version X` / `Unreleased`. `requirements/typing.txt`: `mypy==1.14.0`.
+
+### [Part 3] Design (written before editing) - 2026-11-29 11:27
+**Change (all in `src/jinja2/idtracking.py`, plus a `CHANGES.rst` entry).**
+1. `FrameSymbolVisitor.visit_If`: analyse an `elif` chain as the `else`
+   branch of the `if` (`if/elif/else` = `if/else{if/else{…}}`). The rest of
+   the chain becomes a synthetic `nodes.If(first.test, first.body, rest,
+   node.else_)`, visited in the `else` copy. `branch_update` then receives the
+   real alternatives `[body, else]`: an absent `else` is an empty copy (the
+   unassigning fall-through path), each `elif` test is a read on the paths
+   that reach it, and no shared sequential `elif` copy remains. Fixes the
+   distortions found in H6 and the N4 trace (invariant 3).
+2. `Symbols.branch_update`: keep the alias path unchanged. For a name with no
+   outer ref, give it `(VAR_LOAD_UNDEFINED, None)` instead of `resolve` only
+   if **every** branch copy (a) stores it, (b) has the load `undefined` for
+   it, meaning the branch's first visible use was a store (a read first, or a
+   nested `if` that leaves it possibly unassigned, yields `resolve`), and
+   (c) has not recorded it as read inside a nested scope. Otherwise keep
+   `resolve` as the base does. Taking the decision per name from all
+   branches, not from `self.loads.update` order, removes the merge-order
+   problem (H5).
+3. New `Symbols.nested_loads: Set[str]`: names loaded inside a nested scope
+   (`for`, `macro`, call block, `filter`, `with`, set block, `Scope`,
+   `Block`, `OverlayScope`) at a point where the frame had no ref for them.
+   `FrameSymbolVisitor`'s stopping methods record it via a helper, *before*
+   visiting the node's own store target. It is copied in `Symbols.copy()` and
+   merged in `branch_update`. Condition (c) uses it. This addresses the
+   child-scope gap (K1-K3, invariant 1). It never creates a load, so it
+   cannot change generated code or `meta` for names that no `if` assigns on
+   every path. P6 (no `if`) keeps its pre-existing behaviour.
+
+**Why it addresses the root cause.** The faulty decision (the fix-up in
+`branch_update`) now asks the question it was missing: "is the name assigned
+on every path before any read?". The two contributing causes (`elif`
+modelling and invisible child-scope reads) now feed that decision correct,
+complete per-branch data. It is not keyed to the reporter's shape, and it
+works in every frame because every frame's analysis goes through the same
+visitor and `branch_update`.
+
+**Other callers (grep).** `branch_update` is called only from `visit_If`
+(`idtracking.py:268`). `Symbols.copy` is used only in `visit_If`. `loads`
+consumers are `compiler.py:586-606` and `:1649`, and `meta.py:29`. Those
+are blast-radius consumers, not changed. The new attribute is internal.
+
+**What could regress.**
+- Rendering, whenever a name now starts as `missing` but some path reads it
+  first. Guarded by C9/C10/N3/K1-K3, `tests/test_regression.py:753` (issue
+  1253) and N4/N5/C1/C2/C8 (fallback when unassigned).
+- The alias path (NM1) and names assigned before the `if` (C6).
+- `elif` tests as reads (N3), nested `if`s (S1 vs. N5), every frame kind.
+- The generated code drops `resolve('x')` for the fixed names: an intended,
+  observable change (one fewer context lookup).
+
+**Alternatives considered.**
+- **(A) Precise child-scope reads** via a throwaway `Symbols(parent=…)`
+  analysis of each child node, for every `for` branch kind. That mirrors the
+  compiler's frame logic, re-analyses nested scopes at every level, and is
+  more code. Rejected for the over-approximation in item 3 (`find_all` of
+  loaded `Name`/`NSRef` nodes). It can only make the decision more
+  conservative, i.e. keep the base's `resolve`, never less.
+- **(B) Hoist child-scope reads into the frame as real loads.** Rejected: it
+  changes generated code and `meta` for unrelated names, and it changes P6.
+- **(C) A standalone AST "definitely assigned before read" pass in
+  `visit_If`.** It duplicates the visitor's statement semantics and is more
+  code. Rejected.
+- **(D) Restore the pre-`66587ce` count.** Refuted in Part 2 (H4).
+
+**Known limitation accepted up front.** Because item 3 over-approximates, a
+name loaded inside a nested scope as that scope's *own* variable (e.g. a loop
+target `{% for x in s %}{{ x }}{% endfor %}`) before a later all-branches
+`if` assigns the same `x` keeps being reported, as on base. It is never a
+rendering change; I will probe it and record it, not assert it.
+
+### [Part 3] Implementation (Attempt 1) - 2026-11-29 ~11:30
+- **Action:** edited `src/jinja2/idtracking.py` as designed:
+  `Symbols.nested_loads` (init, `copy`, merged in `branch_update`), the
+  all-branches rule in `branch_update`, `_note_nested_loads` called from
+  `visit_Macro`/`For`/`CallBlock`/`FilterBlock`/`With`/`AssignBlock`
+  (before the target)/`Scope`/`Block`/`OverlayScope`, and the `elif`-chain
+  modelling in `visit_If`. Added a `Version 3.1.7 / Unreleased` entry to
+  `CHANGES.rst` (`:issue:`2069``). No other production file was touched.
+- **Gate a (reproduction tests, unchanged):**
+  `uv run --no-sync python -m pytest -v --tb=short tests/test_issue_2069.py`
+  -> `hw3/evidence/30-fix-repro-green.txt`: **32 passed** (11 reproductions +
+  21 controls). No test was modified.
+
+### [Part 3] Matrix and probe expectations (written before running) - 2026-11-29 11:33
+- **Matrix** (`tests/test_issue_2069.py`, `MATRIX_META` 22 cases and
+  `MATRIX_RENDER` 7 cases; every expectation has its contract reason as a
+  comment). Positive cases: `with`, `filter`, call-block, set-block and
+  for-`else` frames; an `elif` chain in a macro; two consecutive ifs; a
+  nested `if` in an `elif` covering all paths; reads after the set inside a
+  branch, both in the branch and in a nested scope; a filtered set block; an
+  `if` in a loop in an `if`. Near-misses: test reads the name; each branch
+  sets another name; a loop reads before the `if`; macro/`with`/call block in
+  a branch reads before the set; an assignment reads its own name; the outer
+  frame defines the name (alias); a nested `if` in an `elif` not covering; a
+  namespace attribute. Render near-misses assert the context value
+  (`'ctx1'`, `'210'`, `'ctx'`).
+- **Predicted:** all matrix cases pass on the patched tree. Positive `meta`
+  cases fail on base (the extra name), near-misses pass on base, render cases
+  pass on base. The 11 reproductions fail on base, and the 21 controls pass
+  on both.
+- **Limitation probes (not asserted; contract vs. predicted patched):**
+  - L1 `{% if a %}{% if d %}{% set x = 3 %}{% endif %}{% set x = 4 %}{% else %}{% set x = 5 %}{% endif %}{{ x }}`:
+    contract `{'a','d'}`; predicted patched `{'a','d','x'}`. The nested
+    `if` leaves `resolve` in the body copy, and my rule cannot tell that from
+    a read.
+  - L2 `{% if a %}{% set x = 1 %}{% endif %}{% if b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}`:
+    contract `{'a','b'}`; predicted patched `{'a','b','x'}`. The first `if`
+    fixes `x` to `resolve`, and the second never reconsiders it.
+  - L3 `{% for x in seq %}{{ x }}{% endfor %}` + `IF_ELSE_X`: contract
+    `{'a','seq'}`; predicted patched `{'a','seq','x'}` (the over-approximation
+    of nested loads).
+- **Non-goals (record only):** A1 predicted unchanged `{'a','x'}`. S4
+  (`macro` in both branches) and S5 (`import` in both branches) are predicted
+  to *change* to `{'a'}`, because they also store through `Symbols.store`.
+- **Note:** `hw3/evidence/37-fix-matrix-on-base.txt` was claimed but turned
+  out not to be needed: the non-vacuity run (`31-…`) is the base run of the
+  whole test file.
+
+### [Part 3] Attempt 1 FAILED at gate b (wrong expectation) - 2026-11-29 ~11:35
+- **Action:** `uv run --no-sync python -m pytest -q --tb=short tests/test_issue_2069.py`.
+- **Observation (verbatim):** `FAILED tests/test_issue_2069.py::test_matrix_meta[near-miss-macro-in-branch-reads-before-set]`,
+  `AssertionError: assert {'a', 'm', 'x'} == {'a', 'x'}` / `Extra items in the left set: 'm'`;
+  `1 failed, 60 passed`.
+- **Analysis:** the part the case exists for holds: `x` is still reported,
+  so the context read inside the macro survives. The extra `m` is the macro
+  itself. It is defined only in the `a` branch and called only after its
+  definition, so it is an A1-kind name (assigned on some paths, never read
+  from the context). Base reports it too. Under the human-approved scope
+  (A1-kind and `macro` stores are non-goals), my expectation silently
+  asserted a non-goal. **The expectation was wrong, not the patch.**
+- **Adjustment:** the `meta` case now defines the macro *before* the `if`
+  (`near-miss-macro-reads-before-set`), which removes the A1 confound. It
+  also exercises a path the design needs: frame-level nested loads inherited
+  by the branch copies. The in-branch macro variant stays as a render check
+  (`MATRIX_RENDER` `macro-in-branch-reads-before-set`, where `m` is
+  irrelevant), and I added the render check for the new variant. The
+  in-branch `meta` value goes into the non-goal record. No production code changed.
+- **Attempt 2:** whole gate re-run from gate a.
+- **Agent misstep?** yes: I wrote a near-miss whose exact-set expectation
+  contradicted the scope rule I wrote in Part 1.
+
+### [Part 3] Attempt 2: gates a-d passed, gate e FAILED (regression) - 2026-11-29 ~11:37
+- **Gate a/b:** `tests/test_issue_2069.py` gives `62 passed` (32 existing + 22
+  `MATRIX_META` + 8 `MATRIX_RENDER`).
+- **Gate c (oracle), first run (verbatim):** under the base runtime
+  (jinja2 3.1.6 from PyPI, outside the clone, run with `-I`; the imported
+  `idtracking/compiler/meta/runtime.py` are byte-identical to `base_sha`),
+  `Section A disagreements: 2`:
+  - `DISAGREE test_repro_reporter_example: expected=['control'] oracle=[]`
+  - `DISAGREE matrix[positive-two-ifs-each-cover-all-paths]: expected=['a', 'b'] oracle=['b']`
+
+  **Analysis: the oracle was wrong, not the expectations.**
+  1. The fixed value domain never contained `'something'`, so the branch
+     guarded by `control == 'something'` was unreachable.
+  2. Output sensitivity misses a *dead read*: `a` is evaluated, but the second
+     `if` overwrites its effect. The contract counts it ("looked up").
+
+  **Resolution:** two case-independent strengthenings. (1) Add each
+  template's string constants to the domain. (2) Wrap context values in a
+  `Tracked` proxy that records use (truth test, str, iteration, comparison,
+  attribute/item, call). An eager `resolve()` that never touches the value
+  does not count. Re-run: `Section A disagreements: 0` over 44 cases, and all
+  7 probe contract values equal the oracle (`33-fix-oracle.txt`). The same
+  script on the patched clone: `meta == expected` in all 44 cases, and the
+  oracle agrees again (`36-fix-nongoals.txt`). Probe predictions held:
+  L1/L2/L3 are still reported (limitations; base reports them too). A1 and the
+  in-branch macro are unchanged. S4 and S5 change to the contract value `{'a'}`.
+- **Gate d (non-vacuity, `31-fix-nonvacuity.txt`):** in a disposable copy
+  where only `idtracking.py` is reverted to base (verified to be the only
+  difference; the copy is the imported package): `23 failed, 39 passed`. The
+  failures are the 11 reproductions and the 12 positive matrix cases; every
+  control, near-miss and render case passes. Ablating only
+  `_note_nested_loads` in the candidate gives `14 failed`, all of them
+  nested-scope reads before an assignment, 8 of them rendering failures. So
+  the component is necessary and covered.
+- **Gate e (verbatim):** `uv run --no-sync python -m pytest -v --tb=short`
+  gives `1 failed, 970 passed`.
+  `FAILED tests/test_core_tags.py::TestIfCondition::test_elif_deep`, with the
+  traceback looping `idtracking.py:307 visit_If -> inner_visit -> visit -> visit_If`.
+  That test (`tests/test_core_tags.py:313-318`) compiles an `if` with 999
+  `elif`s and passed on base.
+- **Analysis: the patch is wrong.** My synthetic-`If` modelling recurses once
+  per `elif`, so analysis depth is linear in the chain length, and Python's
+  recursion limit is hit. A previously fixed scenario (deep `elif` chains)
+  is reopened. The semantics are fine; the recursion is the defect.
+- **Adjustment (Attempt 3):** keep the semantics ("each `elif` and the `else`
+  are the else branch of the previous test") but walk the chain iteratively.
+  A forward pass visits `test_0, body_0, test_1, body_1, …, else` in source
+  order, each test on a copy of the previous test's symbols. A backward fold
+  calls `branch_update([body_k, rest])` innermost first. No synthetic node, no
+  recursion. Then the whole gate is re-run. This is the last attempt
+  allowed before asking the student.
+- **Agent misstep?** yes: I chose a recursive encoding without checking for
+  existing deep-`elif` tests (`git grep elif_deep` would have found one).
+
+### [Part 3] Attempt 3: all gates PASS - 2026-11-29 11:41
+- **Change:** `visit_If` now walks the `elif` chain iteratively (forward
+  visit, backward fold of `branch_update([body_k, rest])`). The synthetic
+  `nodes.If` is gone. `branch_update`, `nested_loads` and the visitor notes
+  are unchanged from Attempt 2.
+- **Lint finding inside gate e (verbatim):** `src/jinja2/idtracking.py:297:34: UP037 [*] Remove quotes from type annotation`
+  (twice, on `branches: t.List[t.Tuple["Symbols", "Symbols"]]`). Fixed by
+  removing the quotes (annotation only, ruff-autofixable). **Counting note:**
+  I did not count this as a third failed attempt, because no logic changed.
+  If the student counts it, this was the third, and I re-ran every gate on
+  the final source anyway. A second lint pass also flagged an over-long
+  docstring line in my diag script `hw3/diag/fix_parity.py` (wrapped; diag
+  only, output unaffected).
+- **Gate results on the final source** (all commands from the clone root):
+  - **a/b** `uv run --no-sync python -m pytest -v --tb=short tests/test_issue_2069.py`
+    -> `30-fix-repro-green.txt`: **62 passed** (11 reproductions, 21
+    controls, 22 `MATRIX_META`, 8 `MATRIX_RENDER`). The Part 1/2 tests are unchanged.
+  - **c** oracle under the base runtime (`33-fix-oracle.txt`, imported
+    modules == `base_sha`): **0 disagreements in 44 cases**. Base `meta`
+    differs from the expectation in exactly 23 (11 reproductions + 12 positive).
+    On the patched clone (`36-fix-nongoals.txt`): **`meta == expected` in
+    44/44** and 0 oracle disagreements. Probes: L1/L2/L3 still report `x`
+    (limitations, as on base), A1 and the in-branch macro are unchanged, and
+    S4/S5 now give `{'a'}` (non-goals, recorded).
+  - **d** `31-fix-nonvacuity.txt`: with only `idtracking.py` reverted in
+    `/tmp/hw3-2069-nonvacuity` (verified as the only difference and as the
+    imported package): **23 failed, 39 passed**, i.e. exactly the 11
+    reproductions + 12 positives. Ablating only `_note_nested_loads`:
+    **14 failed**, all nested-scope reads before an assignment (8 rendering).
+  - **e** `32-fix-full-suite.txt`: **971 passed**. Compared per test with
+    `01-setup-baseline-suite.txt`: all 909 baseline tests present, none
+    changed outcome, including `test_elif_deep`; the 62 new tests all pass.
+    `35-fix-lint-typing.txt`: `ruff 0.8.4` check and format clean, `mypy
+    1.14.0` "Success: no issues found in 25 source files", and no trailing
+    whitespace or EOF issues in the changed files. Skipped: the tox `docs`
+    build (sphinx `-W`) and pyright (not in tox/CI).
+  - **f** `fix_parity.py` dumps under base (PyPI 3.1.6 = `base_sha`, outside
+    the clone) and patched, then compares -> `34-fix-parity.txt`: 52
+    templates and **7714 render combinations, 0 with a different output or
+    exception**. The only differences: for each name the fix stops reporting
+    (the 23 defect cases and S4/S5), one `resolve(...)` line and its context
+    lookup disappear and `meta` drops that name. No lookup or resolve line is
+    added anywhere, and every control, near-miss and limitation probe is identical.
+- **Agent misstep?** yes, the clock again: I dated the Attempt 2 entry
+  `~11:45` before reading the clock (actual read: 11:41). This is the third
+  time in this run (after Parts 1 and 2). Corrected to `~11:37`.
+
+### [Part 3] Self-review of the final diff - 2026-11-29 11:41
+- **Read:** `git diff 15206881 -- src/jinja2/idtracking.py CHANGES.rst`
+  (`idtracking.py` +66/-8, `CHANGES.rst` +10).
+- **Whole input class:** the decision now covers every way a name can be
+  read before assignment that the root cause listed: if/elif tests, branch
+  bodies, nested ifs (compositional, because a nested `branch_update` only
+  leaves `undefined` when safe), and nested scopes (`for` incl. `else`/test,
+  macro, call block, `filter`, `with`, set block, `Scope`, `Block`,
+  `OverlayScope`), in every frame kind. Each `if` decides on its real
+  alternatives, and long `elif` chains no longer recurse.
+- **Edge cases checked by execution:** a 999-`elif` chain (`test_elif_deep`);
+  the alias path (NM1); a name set before the `if` (C6); two consecutive ifs;
+  the issue-1253 template (`tests/test_regression.py:753`, in the full suite).
+- **Remaining limitations (honest list):**
+  1. L1/L2: a name assigned conditionally and later re-assigned
+     unconditionally before any read is still reported. A `resolve` load in
+     a branch copy cannot distinguish "read" from "maybe unassigned".
+     Over-report only, same as base.
+  2. L3: `_note_nested_loads` over-approximates (any `Name` load inside a
+     nested scope, without shadowing). A loop target reusing the name of a
+     later all-branches `if` keeps it reported, as on base.
+  3. Non-goals: A1-kind names (set on some paths, never read) are still
+     reported. `macro`/`import` in every branch (S4/S5) are now *not*
+     reported: a behaviour change in a non-goal area, contract-consistent and recorded.
+  4. Observable change: the generated code drops one `resolve()` per fixed
+     name. Visible to a custom `context_class` or a shared `new_context`
+     mapping; intended (Part 2 invariant 6).
+  5. Compile time: one extra `find_all` walk per nested scope, at each
+     enclosing frame level (O(depth x size)). I did not measure it; the full
+     suite time did not visibly change.
+  6. Not separately tested beyond the existing full suite: async rendering
+     parity, `Template.module` exports for the fixed names, and custom
+     extension nodes. The analysis and code generation paths are shared, and
+     the suite covers async, module exports and the bundled extensions.
+- **Agent misstep?** see Attempts 1 and 2 above.
