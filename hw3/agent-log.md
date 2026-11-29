@@ -289,3 +289,18 @@ Student prompt (verbatim): `/cs593-hw3-submit-report`
 - **Action:** Recorded the due date (2026-11-29) and manual submission in `hw3/context.md`. Then `git push -u origin hw3/issue-2069` and `gh repo edit andres9403/jinja --default-branch hw3/issue-2069`.
 - **Agent misstep?** no
 - **Screenshot:** none
+
+---
+
+Student prompts (verbatim): "I was thinking that the Sequoia skills were intended to be used as an adversarial agentic loop ... I would like to create a set of skills inspired by the Sequoia skills, in which they use the same loop: create a pull request and then do a review on the pull request with the different agent, and so forth." Then: "the main idea is to compare the two approaches that we use here ... This is important for the discussion in the homework." Then it approved temporarily setting the fork's default branch to `main` for run 2, allowing Claude as the loop author, and the rest of the comparison plan.
+
+### [Comparison] Preparation for run 2 (adversarial loop) - 2026-11-28 21:27
+- **Action:**
+  - Added a loop mode to `andres9403/cs593_hw3-skills` (branch `adversarial-loop`): reviewer/author skills plus `cs593-hw3-compare`.
+  - Added the `cs593-hw3` profile, `--pr-repo` and `--author` options to the local SECQUOIA `gh-pr-pipeline` driver.
+  - With student approval, set the fork's default branch from `hw3/issue-2069` to `main` (`gh repo edit andres9403/jinja --default-branch main`), so run 2 cannot land on run 1's branch.
+  - Copied the pre-registered rubric to `hw3/comparison/rubric.md` (skills commit `aa58d6b`) before run 2 starts.
+- **Decision:** Run 2 uses `--author claude`, so the author model matches run 1 and the comparison isolates the process. The reviewer is a separate Claude session. Run 2 is blinded: it may not read this branch.
+- **Open item:** restore the default branch to `hw3/issue-2069` before the 2026-11-29 deadline. `cs593-hw3-compare` asks before doing so.
+- **Agent misstep?** yes: I said the driver change would be committed on SECQUOIA's `learnings` branch, but `local-skills/` is excluded from that repo's git. I had edited `pipeline.py` without a backup. I rebuilt the original by reversing my exact replacements, checked the round trip byte for byte, and saved it to `~/.local/state/gh-pr-pipeline/manual-backups/20261128-before-cs593-profile/`.
+- **Screenshot:** none
