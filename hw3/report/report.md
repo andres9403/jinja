@@ -332,6 +332,88 @@ your own judgment. Points from this run you may want to weigh:
 ![Screenshots of student prompts / checkpoints](screenshots/12-interventions.png)
 The checkpoint exchange where the student accepted the diagnosis.
 
+# 5. Single agent vs adversarial loop
+
+After submission, the same issue was solved a second time from the same base:
+
+- **Run 2** used the adversarial loop (`gh-pr-pipeline --profile cs593-hw3`).
+- **Authors.** A Claude author agent ran the three phase skills, the same model as run 1 (`claude-opus-5-5`).
+- **Reviewer.** A separate Claude reviewer session attacked each phase. The author addressed its findings, and the reviewer verified them.
+- **Gates.** The student passed every human gate.
+- **Blinding.** Run 2 was blind to run 1, and the audit found no trace of run 1 in its diff, log, PR, or agent tool calls (`60`).
+- **Rubric.** The measures were pre-registered in `ada07c8` before run 2 started. The filled-in rubric is `hw3/comparison/comparison.md`.
+
+## Outcome
+
+| source \ tests | run 1 tests | run 2 tests | pre-existing suite |
+|---|---|---|---|
+| base 3.1.6 | 32 failed / 33 passed | 23 failed / 42 passed | 909 passed |
+| run 1 fix | 65 passed | **14 failed** / 51 passed | 909 passed |
+| run 2 fix | 65 passed | 65 passed | 909 passed |
+
+The 14 failures are a defect in run 1's fix, decided by rendering rather than by
+either run's tests (`64`). When a nested scope reads a variable before every
+`if` branch assigns it, run 1's fix changes rendering:
+
+```
+{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+x='ctx': 3.1.4 / 3.1.5 / 3.1.6 / run 2 -> 'ctx1'    run 1 -> '1' (UndefinedError with StrictUndefined)
+```
+
+The nested scope can be a loop, filter, block `set`, macro, `with` or `call`.
+Section 3's claim that output is unchanged (9,970 renders, 0 differ) is therefore
+true only for the shapes that corpus contained. It contradicts the run's own
+invariant 4. Over the union of both runs' 87 templates, run 1's fix changes
+rendering in 8 and run 2's in none (`62`).
+
+Both fixes change the same decision in `Symbols.branch_update`, and they share 7
+identical added lines. Run 2's fix (+58/−8) also records names read inside
+child scopes, and it walks the `elif` chain as nested else-branches. Both are
+lint- and type-clean (`63`).
+
+## Process and cost
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| Hypotheses (refuted) | 6 (3) | 8 (2) |
+| Agent missteps: caught by self / reviewer / student | 9 / n.a. / 0 | 12 / 10 / 0 |
+| Fix attempts (failed) | 1 (0) | 3 (2) |
+| Review findings | n.a. | 11 (2 Blocking), reviewer right 11/11, 1 round per phase |
+| Human decisions / technical hints | 6 / 0 | 7 / 0, plus about 10 manual driver steps |
+| Agent launches | 4 skill invocations | 14 (2 ended by usage limits) |
+| Agent-active time (transcripts, post-hoc) | about 40 min | about 2 h (author + reviewer) |
+| Wall-clock | about 3.5 h including checkpoints | about 18 h, dominated by gate waits and usage limits |
+
+The reviewer finding that mattered most was raised in the root-cause phase
+(`child-scope-reads-invisible`, Blocking). `branch_update` never sees reads in
+child scopes, and that is exactly the gap behind run 1's regression. Run 2's own
+ablation corroborates it: removing just that tracking from run 2's fix
+reproduces run 1's `14 failed, 51 passed`.
+
+**Validity threats.**
+
+- One issue, one base.
+- Run 2 ran second.
+- The student, who knew run 1's answer, made every gate decision on advice from
+  the run-1 session.
+- The same model plays author and reviewer.
+- Different skill versions: run 1 used `bf608d1`/`9c7f578` (inferred), run 2 used `aa58d6b`.
+- Run 1's log timestamps are estimates, not clock reads: they postdate the
+  commits that contain them. The comparison therefore uses transcript times as a post-hoc check.
+
+**Student interpretation.**
+
+- TODO(student): which approach you would use for a task like this and why,
+  weighing the defect run 1 shipped against run 2's cost in time, launches
+  and gate waits.
+- TODO(student): what the reviewer contributed beyond the author's own gates.
+  Were the 9 non-Blocking findings worth the extra review rounds? Would a stronger
+  single-agent gate (for example, a parity corpus that includes nested scopes) have
+  caught the same defect?
+- TODO(student): whether the submitted fix should stay as is, be replaced by
+  run 2's, or be amended. Sections 3 and 4 and `HW3.md` §3 still state run 1's
+  original parity claim.
+
 # Appendix: screenshot checklist
 
 | Slot | Capture |

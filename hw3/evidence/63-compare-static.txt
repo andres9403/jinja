@@ -1,0 +1,15 @@
+# 63 compare static (run_grid.sh)
+## r1 (ada07c810dfab5d7aa00514e472f3950f9fcddf3)
+10	0	CHANGES.rst
+17	4	src/jinja2/idtracking.py
+functions touched: ['FrameSymbolVisitor.visit_If', 'Symbols.branch_update']
+ruff check: All checks passed!
+ruff format: 1 file already formatted
+mypy: Success: no issues found in 25 source files
+## r2 (d99b37e9b70aa5756e77b739c7b77d152765feda)
+10	0	CHANGES.rst
+58	8	src/jinja2/idtracking.py
+functions touched: ['FrameSymbolVisitor._note_nested_loads', 'FrameSymbolVisitor.visit_AssignBlock', 'FrameSymbolVisitor.visit_Block', 'FrameSymbolVisitor.visit_CallBlock', 'FrameSymbolVisitor.visit_FilterBlock', 'FrameSymbolVisitor.visit_For', 'FrameSymbolVisitor.visit_If', 'FrameSymbolVisitor.visit_Macro', 'FrameSymbolVisitor.visit_OverlayScope', 'FrameSymbolVisitor.visit_Scope', 'FrameSymbolVisitor.visit_With', 'Symbols.__init__', 'Symbols.branch_update', 'Symbols.copy']
+ruff check: All checks passed!
+ruff format: 1 file already formatted
+mypy: Success: no issues found in 25 source files

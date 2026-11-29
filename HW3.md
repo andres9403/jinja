@@ -151,6 +151,8 @@ PYTHONPATH="$B/src" .venv/bin/python hw3/diag/oracle_matrix.py "$B/base.json" | 
 | `hw3/evidence/30-36` | Part 3: green tests, non-vacuity, full suite, oracle (including the failed first attempt), parity, lint |
 | `hw3/diag/` | Diagnostic scripts that produced the evidence (no production code) |
 | `hw3/report/` | Reflection report (`report.md` and `report.pdf`) and its `screenshots/` |
+| `hw3/comparison/` | Run 1 vs run 2 comparison: pre-registered `rubric.md`, `comparison.md`, `scripts/` |
+| `hw3/evidence/60-64` | Comparison: blinding audit, cross-test grid, coverage union, static checks, render probe |
 
 ## 5. Tooling
 
@@ -168,3 +170,51 @@ The agent was driven by the skills in
 Integrity: no upstream fix, PR, or later version of the affected source was
 consulted. History was read only up to the base commit. The 3.1.4 release was
 used only as a behavioural oracle, in a separate environment.
+
+## 6. Run 1 vs Run 2
+
+The fix on this branch is **run 1**: one agent, the manual phase skills, and
+student checkpoints. **Run 2** solved the same issue again from the same base,
+blind to run 1, in an adversarial loop: an author agent, a separate reviewer
+agent, and human gates (`gh-pr-pipeline --profile cs593-hw3`). Its result is
+branch `hw3/issue-2069-loop` at `d99b37e`, open as PR
+[andres9403/jinja#1](https://github.com/andres9403/jinja/pull/1) against
+`hw3/base-3.1.6`. The full comparison, filled in from the rubric pre-registered
+in `ada07c8`, is [`hw3/comparison/comparison.md`](hw3/comparison/comparison.md).
+
+Cross-test grid. Each run's production diff was applied to a clean `15206881`
+checkout and run against each test set:
+
+| source \ tests | run 1 tests (65) | run 2 tests (65) | pre-existing suite |
+|---|---|---|---|
+| base 3.1.6 | 32 failed, 33 passed | 23 failed, 42 passed | 909 passed |
+| run 1 fix (this branch) | 65 passed | **14 failed**, 51 passed | 909 passed |
+| run 2 fix (PR #1) | 65 passed | 65 passed | 909 passed |
+
+The 14 failures are a real defect in run 1's fix. Take a template where a
+nested scope reads a variable before every `if` branch assigns it, for example
+`{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}`
+with `x='ctx'`. It renders `'ctx1'` on 3.1.4, 3.1.5, 3.1.6 and run 2's fix. With run 1's fix it
+renders `'1'`, and it raises under `StrictUndefined`
+(`hw3/evidence/64-compare-cross-probe.txt`). The nested scope can be a loop,
+filter, block `set`, macro, `with` or `call`. Section 3's parity check (9,970 renders,
+0 differ) did not include these shapes. Run 2's reviewer flagged this gap during
+its root-cause phase, so run 2's fix tracks reads in nested scopes.
+
+Reproduce the grid, the coverage union and the render probe from a fresh clone.
+This needs `uv`, and network access for PyPI 3.1.4/3.1.5, which are used only as oracles:
+
+```bash
+git clone https://github.com/andres9403/jinja.git jinja-hw3 && cd jinja-hw3
+git checkout hw3/issue-2069
+git fetch origin hw3/issue-2069-loop          # run 2's head d99b37e
+hw3/comparison/scripts/run_grid.sh /tmp/hw3-grid --oracle
+# expected (61): [r1 x run2] 14 failed, 51 passed; every other fix cell all passed; 909 passed x3
+# expected (62): r1 render diffs vs base: default 8, strict 8; r2: default 0, strict 0
+```
+
+The output files match `hw3/evidence/61-64-compare-*.txt`, apart from scratch
+paths and timings. The blinding audit (`60`) also reads the run-2 agent
+transcripts, which exist only on the student's machine:
+`hw3/comparison/scripts/blinding_audit.sh`.
+

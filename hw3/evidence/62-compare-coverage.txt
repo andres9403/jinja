@@ -1,0 +1,128 @@
+# 62 compare coverage: union of both runs' template literals + #1253 regression template
+# base: jinja2 imported from /tmp/claude-1000/-home-andresfel9403-jinja/bca5e42f-177d-4470-a177-fdb654e9373e/scratchpad/grid1/g_base/src/jinja2/__init__.py
+# r1: jinja2 imported from /tmp/claude-1000/-home-andresfel9403-jinja/bca5e42f-177d-4470-a177-fdb654e9373e/scratchpad/grid1/g_r1/src/jinja2/__init__.py
+# r2: jinja2 imported from /tmp/claude-1000/-home-andresfel9403-jinja/bca5e42f-177d-4470-a177-fdb654e9373e/scratchpad/grid1/g_r2/src/jinja2/__init__.py
+# templates: 90 (run1 only 36, run2 only 52, shared/other 2)
+# templates where meta raises on base (syntax-error fixtures etc.), skipped: 3
+#    EXC:TemplateSyntaxError {'base': 'EXC:TemplateSyntaxError', 'r1': 'EXC:TemplateSyntaxError', 'r2': 'EXC:TemplateSyntaxError'} 'Block ``{% set %}...{% endset %}`` form in both branches.'
+#    EXC:TemplateSyntaxError {'base': 'EXC:TemplateSyntaxError', 'r1': 'EXC:TemplateSyntaxError', 'r2': 'EXC:TemplateSyntaxError'} "Reproduction tests for `https://github.com/pallets/jinja/issues/2069`.\n\n``meta.find_undeclared_variables`` reports a name as undeclared even when\nevery branch of an ``{% if %}`` assigns it with ``set`` before it is read, so\nthe template never uses that name from the context.\n\nThe ``test_repro_*`` tests are expected to FAIL on the 3.1.6 base. The\n``test_control_*`` tests pass on the base and pin neighbouring behaviour that\nmust not change: a name that is read before an assignment on some path, or\nthat is not assigned on every path, is still looked up from the context, and\nrendering keeps falling back to the context on exactly those paths.\n\nNot asserted here (out of the issue's scope, see ``hw3/agent-log.md``): names\nassigned on only some paths and never read, and stores other than ``set``\n(``macro``, ``import``) in every branch.\n"
+#    EXC:TemplateSyntaxError {'base': 'EXC:TemplateSyntaxError', 'r1': 'EXC:TemplateSyntaxError', 'r2': 'EXC:TemplateSyntaxError'} 'Reproduction tests for pallets/jinja#2069.\n\n``meta.find_undeclared_variables`` documents that it returns the variables\n"that will be looked up from the context at runtime". A name assigned with\n``{% set %}`` in *every* branch of an ``{% if %}`` (i.e. there is an\n``{% else %}``) and only read after the block can never take its value from\nthe context, so it must not be reported.\n\nThe ``test_repro_*`` tests are expected to FAIL on the 3.1.6 base. The\n``test_control_*`` tests pin neighbouring behaviour that is already correct on\nthe base (the name *can* come from the context) and must keep passing.\n'
+# oracle: values {False, True, [1], {'b': 0}} for every candidate name (same names for all versions);
+#   used = removal changes the StrictUndefined outcome; under = used - meta (contract violation); over = meta - used
+
+## base: templates with under-reports 0; over-reported names 51; render diffs vs base: default 0, strict 0
+
+## r1: templates with under-reports 3; over-reported names 8; render diffs vs base: default 8, strict 8
+  UNDER ['x']  from=['run2']  "{% if a %}{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  UNDER ['x']  from=['run2']  "{% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  UNDER ['x']  from=['run2']  "{% if a %}{% include 'inc.html' %}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  RENDER-DIFF 32/64 ctxs  from=['run2']  '{% for i in seq %}{{ x }}{% endfor %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'seq', 'x'] values=[false, [1], false]: base default='OK:False2' strict='OK:False2' | r1 default='OK:2' strict='EXC:UndefinedError'
+  RENDER-DIFF 12/16 ctxs  from=['run2']  '{% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'x'] values=[true, false]: base default='OK:FALSE1' strict='OK:FALSE1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 24/64 ctxs  from=['run2']  '{% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'seq', 'x'] values=[true, [1], false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 48/64 ctxs  from=['run2']  '{% if a %}{% macro m() %}{{ x }}{% endmacro %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'm', 'x'] values=[true, false, false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 48/64 ctxs  from=['run2']  '{% if a %}{% set y %}{{ x }}{% endset %}{% set x = 1 %}{{ y }}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'x', 'y'] values=[true, false, false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 12/16 ctxs  from=['run2']  '{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'x'] values=[true, false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 12/16 ctxs  from=['run2']  '{% macro m() %}{{ caller() }}{% endmacro %}{% if a %}{% call m() %}{{ x }}{% endcall %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'x'] values=[true, false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+  RENDER-DIFF 12/16 ctxs  from=['run2']  '{% macro m() %}{{ x }}{% endmacro %}{% if a %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+      e.g. names=['a', 'x'] values=[true, false]: base default='OK:False1' strict='OK:False1' | r1 default='OK:1' strict='EXC:UndefinedError'
+
+## r2: templates with under-reports 3; over-reported names 7; render diffs vs base: default 0, strict 0
+  UNDER ['x']  from=['run2']  "{% if a %}{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  UNDER ['x']  from=['run2']  "{% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  UNDER ['x']  from=['run2']  "{% if a %}{% include 'inc.html' %}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+
+## per-template meta (base | r1 | r2), used set from base
+  ['x'] | ['x'] | ['x']  used=['x']  '<{{ x }}>'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% block b %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endblock %}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% block b %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endblock %}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% filter upper %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfilter %}'
+  ['a', 'seq', 'x'] | ['a', 'seq'] | ['a', 'seq']  used=['seq']  '{% for i in seq %}{% else %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfor %}'
+  ['seq', 'x'] | ['seq'] | ['seq']  used=['seq']  '{% for i in seq %}{% if i %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfor %}'
+  ['a', 'seq', 'x'] | ['a', 'seq'] | ['a', 'seq', 'x']  used=['a', 'seq', 'x']  <-- fixes differ  '{% for i in seq %}{{ x }}{% endfor %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['c', 'xs'] | ['c', 'xs'] | ['c', 'xs']  used=['c', 'xs']  '{% for o in xs %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endfor %}'
+  ['c', 'o', 'xs'] | ['c', 'xs'] | ['c', 'xs']  used=['c', 'xs']  '{% for x in xs %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endfor %}'
+  ['x'] | [] | []  used=[]  '{% if 1 %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}'
+  ['a'] | ['a'] | ['a']  used=['a']  '{% if True %}{{ a.b }}{% set a = 1 %}{% elif False %}{% set a = 2 %}{% else %}{% set a = 3 %}{% endif %}{{ a }}'
+  ['a', 'x'] | ['a'] | ['a', 'x']  used=['a', 'x']  <-- fixes differ  '{% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'seq', 'y'] | ['a', 'seq'] | ['a', 'seq']  used=['a', 'seq']  '{% if a %}{% for i in seq %}{% if i %}{% set y = 1 %}{% else %}{% set y = 2 %}{% endif %}{{ y }}{% endfor %}{% endif %}'
+  ['a', 'seq', 'x'] | ['a', 'seq'] | ['a', 'seq', 'x']  used=['a', 'seq', 'x']  <-- fixes differ  '{% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'show', 'x'] | ['a', 'show'] | ['a', 'show']  used=['a', 'x']  "{% if a %}{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  ['a', 'b', 'o'] | ['a', 'b'] | ['a', 'b']  used=['a', 'b']  '{% if a %}{% if b %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['a', 'b', 'o'] | ['a', 'b', 'o'] | ['a', 'b', 'o']  used=['a', 'b', 'o']  '{% if a %}{% if b %}{% set o = 1 %}{% endif %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['a', 'b', 'x'] | ['a', 'b'] | ['a', 'b']  used=['a', 'b']  '{% if a %}{% if b %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{% else %}{% set x = 3 %}{% endif %}{{ x }}'
+  ['a', 'b', 'x'] | ['a', 'b', 'x'] | ['a', 'b', 'x']  used=['a', 'b', 'x']  '{% if a %}{% if b %}{% set x = 1 %}{% endif %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['L', 'a', 'x'] | ['L', 'a'] | ['L', 'a']  used=['a', 'x']  "{% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  ['a', 'x'] | ['a'] | ['a']  used=['a', 'x']  "{% if a %}{% include 'inc.html' %}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}"
+  ['a', 'm', 'x'] | ['a', 'm'] | ['a', 'm', 'x']  used=['a', 'x']  <-- fixes differ  '{% if a %}{% macro m() %}{{ x }}{% endmacro %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% if a %}{% set x %}1{% endset %}{% else %}{% set x %}2{% endset %}{% endif %}{{ x }}'
+  ['a', 'b', 'x'] | ['a', 'b', 'x'] | ['a', 'b', 'x']  used=['a', 'b', 'x']  '{% if a %}{% set x = 1 %}{% elif b %}{% else %}{% set x = 3 %}{% endif %}{{ x }}'
+  ['a', 'b', 'c', 'x'] | ['a', 'b', 'c'] | ['a', 'b', 'c']  used=['a', 'b', 'c']  '{% if a %}{% set x = 1 %}{% elif b %}{% if c %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{% else %}{% set x = 4 %}{% endif %}{{ x }}'
+  ['a', 'b', 'c', 'x'] | ['a', 'b', 'c', 'x'] | ['a', 'b', 'c', 'x']  used=['a', 'b', 'c', 'x']  '{% if a %}{% set x = 1 %}{% elif b %}{% if c %}{% set x = 2 %}{% endif %}{% else %}{% set x = 4 %}{% endif %}{{ x }}'
+  ['a', 'b', 'c', 'x'] | ['a', 'b', 'c', 'x'] | ['a', 'b', 'c', 'x']  used=['a', 'b', 'c', 'x']  '{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% elif c %}{% else %}{% set x = 4 %}{% endif %}{{ x }}'
+  ['a', 'b', 'c', 'x'] | ['a', 'b', 'c'] | ['a', 'b', 'c']  used=['a', 'b', 'c']  '{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% elif c %}{% set x = 3 %}{% else %}{% set x = 4 %}{% endif %}{{ x }}'
+  ['a', 'b', 'x'] | ['a', 'b'] | ['a', 'b']  used=['a', 'b']  '{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}'
+  ['a', 'b', 'x'] | ['a', 'b', 'x'] | ['a', 'b', 'x']  used=['a', 'b', 'x']  '{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a', 'x'] | ['a', 'x']  used=['a', 'x']  '{% if a %}{% set x = 1 %}{% elif x %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}'
+  ['a', 'b', 'x'] | ['a', 'b'] | ['a', 'b']  used=['a', 'b']  '{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{% if b %}{% set x = 3 %}{% else %}{% set x = 4 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x', 'y'] | ['a', 'x', 'y'] | ['a', 'x', 'y']  used=['a', 'x', 'y']  '{% if a %}{% set x = 1 %}{% else %}{% set y = 2 %}{% endif %}{{ x }}{{ y }}'
+  ['a', 'x'] | ['a', 'x'] | ['a', 'x']  used=['a', 'x']  '{% if a %}{% set x = 1 %}{% endif %}{{ x }}'
+  ['a', 'seq', 'x'] | ['a', 'seq'] | ['a', 'seq']  used=['a', 'seq']  '{% if a %}{% set x = 1 %}{% for i in seq %}{{ x }}{% endfor %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% if a %}{% set x = 1 %}{{ x }}{% else %}{% set x = 2 %}{{ x }}{% endif %}'
+  ['a', 'x'] | ['a', 'x'] | ['a', 'x']  used=['a', 'x']  "{% if a %}{% set x = x ~ '1' %}{% else %}{% set x = '2' %}{% endif %}{{ x }}"
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  "{% if a %}{% set x | upper %}v{% endset %}{% else %}{% set x = 'w' %}{% endif %}{{ x }}"
+  ['a', 'x', 'y'] | ['a'] | ['a']  used=['a']  '{% if a %}{% set x, y = 1, 2 %}{% else %}{% set x, y = 3, 4 %}{% endif %}{{ x }}{{ y }}'
+  ['a', 'x', 'y'] | ['a', 'y'] | ['a', 'x', 'y']  used=['a', 'x']  <-- fixes differ  '{% if a %}{% set y %}{{ x }}{% endset %}{% set x = 1 %}{{ y }}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a', 'x']  used=['a', 'x']  <-- fixes differ  '{% if a %}{% with %}{{ x }}{% endwith %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['c', 'o', 'xs'] | ['c', 'o', 'xs'] | ['c', 'o', 'xs']  used=['c', 'o', 'xs']  '{% if c %}{% for x in xs %}{% set o = 1 %}{% endfor %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['c', 'd', 'e', 'o'] | ['c', 'd', 'e'] | ['c', 'd', 'e']  used=['c', 'd', 'e']  '{% if c %}{% if d %}{% set o = 1 %}{% elif e %}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{% else %}{% set o = 4 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o %}x{% endset %}{% else %}{% set o %}y{% endset %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o %}x{% endset %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['c', 'd', 'e', 'o'] | ['c', 'd', 'e'] | ['c', 'd', 'e']  used=['c', 'd', 'e']  '{% if c %}{% set o = 1 %}{% elif d %}{% set o = 2 %}{% elif e %}{% set o = 3 %}{% else %}{% set o = 4 %}{% endif %}{{ o }}'
+  ['c', 'd', 'o'] | ['c', 'd', 'o'] | ['c', 'd', 'o']  used=['c', 'd', 'o']  '{% if c %}{% set o = 1 %}{% elif d %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['c', 'd', 'o'] | ['c', 'd', 'o'] | ['c', 'd', 'o']  used=['c', 'd', 'o']  '{% if c %}{% set o = 1 %}{% elif d %}{{ o }}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c', 'o']  '{% if c %}{% set o = 1 %}{% elif o %}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}'
+  ['c', 'd', 'o'] | ['c', 'd'] | ['c', 'd']  used=['c', 'd']  '{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{% if d %}{% set o = 3 %}{% else %}{% set o = 4 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c', 'o']  '{% if c %}{% set o = 1 %}{% else %}{{ o }}{% set o = 2 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c', 'o']  '{% if c %}{% set o = 1 %}{% endif %}{{ o }}'
+  ['c', 'o', 'p'] | ['c', 'p'] | ['c', 'p']  used=['c', 'p']  '{% if c %}{% set o = 1 %}{% set p = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{{ p }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o = 1 %}{{ o }}{% set o = 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['c', 'o', 'p'] | ['c', 'p'] | ['c', 'p']  used=['c', 'p']  '{% if c %}{% set o, p = 1, 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}{{ p }}'
+  ['c', 'o', 'p'] | ['c'] | ['c']  used=['c']  '{% if c %}{% set o, p = 1, 2 %}{% else %}{% set o, p = 3, 4 %}{% endif %}{{ o }}{{ p }}'
+  ['c', 'd', 'x'] | ['c', 'd', 'x'] | ['c', 'd', 'x']  used=['c', 'd', 'x']  '{% if c %}{% set x = 1 %}{% elif d %}{{ x }}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}'
+  ['a', 'c', 'd'] | ['a', 'c', 'd'] | ['a', 'c', 'd']  used=['a', 'c', 'd']  '{% if c %}{{ a.b }}{% set a = 1 %}{% elif d %}{% set a = 2 %}{% else %}{% set a = 3 %}{% endif %}{{ a }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  "{% if c == 1 %}{% set o = 'one' %}{% elif c == 2 %}{% set o = 'two' %}{% else %}{% set o = 'other' %}{% endif %}{{ o }}"
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c']  '{% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% else %}{% set o = 3 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% elif c == 3 %}{% set o = 3 %}{% else %}{% set o = 4 %}{% endif %}{{ o }}'
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c', 'o']  '{% if c == 1 %}{% set o = 1 %}{% elif c == 2 %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['control', 'output'] | ['control'] | ['control']  used=['control']  "{% if control == 'something' %}\n    {% set output = 1 %}\n{% elif control == 'something else' %}\n    {% set output = 2 %}\n{% else %}\n    {% set output = 3 %}\n{% endif %}\n{{ output }}\n"
+  ['control', 'output'] | ['control'] | ['control']  used=['control']  "{% if control == 'something' %}{% set output = 1 %}{% elif control == 'something else' %}{% set output = 2 %}{% else %}{% set output = 3 %}{% endif %}{{ output }}"
+  ['o'] | ['o'] | ['o']  used=['o']  '{% if o %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['x'] | ['x'] | ['x']  used=['x']  '{% if x %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% macro m() %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endmacro %}{{ m() }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% macro m() %}{{ caller() }}{% endmacro %}{% call m() %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endcall %}'
+  ['a', 'x'] | ['a'] | ['a', 'x']  used=['a', 'x']  <-- fixes differ  '{% macro m() %}{{ caller() }}{% endmacro %}{% if a %}{% call m() %}{{ x }}{% endcall %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a', 'x']  used=['a', 'x']  <-- fixes differ  '{% macro m() %}{{ x }}{% endmacro %}{% if a %}{{ m() }}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['x'] | [] | []  used=[]  '{% macro m(a) %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endmacro %}{{ m(0) }}'
+  ['c', 'd', 'x'] | ['c', 'd'] | ['c', 'd']  used=['c', 'd']  '{% macro m(a, b) %}{% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}{% endmacro %}{{ m(c, d) }}'
+  ['c'] | ['c'] | ['c']  used=['c']  '{% macro m(o) %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endmacro %}{{ m(0) }}'
+  ['x'] | ['x'] | ['x']  used=[]  '{% macro show() %}[{{ x }}]{% endmacro %}{% set libv = x %}'
+  ['c'] | ['c'] | ['c']  used=['c']  '{% set ns = namespace() %}{% if c %}{% set ns.x = 1 %}{% else %}{% set ns.x = 2 %}{% endif %}{{ ns.x }}'
+  ['a'] | ['a'] | ['a']  used=['a']  '{% set ns = namespace(v=0) %}{% if a %}{% set ns.v = 1 %}{% else %}{% set ns.v = 2 %}{% endif %}{{ ns.v }}'
+  ['c', 'xs'] | ['c', 'xs'] | ['c', 'xs']  used=['c', 'xs']  '{% set o = 0 %}{% for x in xs %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endfor %}'
+  ['c'] | ['c'] | ['c']  used=['c']  '{% set o = 0 %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% set out %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endset %}{{ out }}'
+  ['seq'] | ['seq'] | ['seq']  used=['seq']  '{% set x = 0 %}{% for i in seq %}{% if i %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfor %}{{ x }}'
+  ['a'] | ['a'] | ['a']  used=['a']  '{% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}'
+  ['a', 'x'] | ['a'] | ['a']  used=['a']  '{% with %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endwith %}'
+  ['c', 'o'] | ['c'] | ['c']  used=['c']  '{% with %}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}{% endwith %}'
+  ['c', 'o'] | ['c', 'o'] | ['c', 'o']  used=['c', 'o']  '{{ o }}{% if c %}{% set o = 1 %}{% else %}{% set o = 2 %}{% endif %}{{ o }}'

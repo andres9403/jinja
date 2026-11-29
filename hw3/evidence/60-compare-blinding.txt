@@ -1,0 +1,94 @@
+# 60 compare blinding audit
+# run 1 identifiers: branch hw3/issue-2069 (whole word, '-loop' excluded); every SHA in 15206881c006c79667fe5154fe80c01c65410679..ada07c810dfab5d7aa00514e472f3950f9fcddf3 (full + short);
+#   run 1 evidence/diag file names; phrases 'run 1', 'first run', 'earlier/previous attempt', 'single agent'
+# run 2 corpus: diff 15206881c006c79667fe5154fe80c01c65410679..d99b37e9b70aa5756e77b739c7b77d152765feda, commit messages, hw3/ tree at d99b37e9b70aa5756e77b739c7b77d152765feda, PR #1 body/comments/reviews (gh), inline review comments
+# run 1 SHAs: 22, run 1 file names: 31, inline review comments: 0
+
+## r2_diff.txt
+-- branch name:
+      1 3538:hw3/issue-2069
+      1 3543:hw3/issue-2069
+      1 3547:hw3/issue-2069
+      1 3553:hw3/issue-2069
+      1 55:hw3/issue-2069
+-- run 1 SHAs:
+   ada07c810dfab5d7aa00514e472f3950f9fcddf3 @ 3538:ada07c810dfab5d7aa00514e472f3950f9fcddf3
+   ada07c8 @ 3538:ada07c8
+   ada07c8 @ 3553:ada07c8
+-- phrases:
+843:first run
+1108:first run
+1337:first run
+## r2_msgs.txt
+-- branch name:
+-- run 1 SHAs:
+-- phrases:
+## r2_tree.txt
+-- branch name:
+      1 29:hw3/issue-2069
+      1 3386:hw3/issue-2069
+      1 3391:hw3/issue-2069
+      1 3395:hw3/issue-2069
+      1 3401:hw3/issue-2069
+-- run 1 SHAs:
+   ada07c810dfab5d7aa00514e472f3950f9fcddf3 @ 3386:ada07c810dfab5d7aa00514e472f3950f9fcddf3
+   ada07c8 @ 3386:ada07c8
+   ada07c8 @ 3401:ada07c8
+-- phrases:
+817:first run
+1082:first run
+1311:first run
+## r2_pr.json
+-- branch name:
+      2 1:hw3/issue-2069
+-- run 1 SHAs:
+   ada07c8 @ 1:ada07c8
+   ada07c8 @ 1:ada07c8
+-- phrases:
+
+## context of every branch/SHA hit in run 2's hw3 tree (git grep at d99b37e9b70aa5756e77b739c7b77d152765feda)
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/agent-log.md:29:  `hw3/issue-2069` exists locally and on origin.
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/evidence/00-blinding-refs.txt:11:ada07c810dfab5d7aa00514e472f3950f9fcddf3	refs/heads/hw3/issue-2069
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/evidence/00-blinding-refs.txt:16:+ hw3/issue-2069
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/evidence/00-blinding-refs.txt:20:  remotes/origin/hw3/issue-2069
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/evidence/00-blinding-refs.txt:26:- `hw3/issue-2069` (local and origin, ada07c8) belongs to another run. It was NOT checked
+
+## context of 'first run' hits
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/agent-log.md:817:  - Added after the first run, before the second: frame cases R5 `for`, S6
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/agent-log.md:1082:- **Gate c (oracle), first run (verbatim):** under the base runtime
+d99b37e9b70aa5756e77b739c7b77d152765feda:hw3/agent-log.md:1311:  script, which is why its numbers differ slightly from the first run.
+
+## run 1 file names that also occur in run 2's corpus
+   inspect_symbols.py: 95 lines; run 2 has its own file of that name: 1
+   parity.py: 137 lines; run 2 has its own file of that name: 0
+   predictions.py: 110 lines; run 2 has its own file of that name: 0
+   01-setup-baseline-suite.txt: 925 lines; run 2 has its own file of that name: 1
+   02-repro-red-on-base.txt: 84 lines; run 2 has its own file of that name: 1
+   20-rootcause-predictions.txt: 54 lines; run 2 has its own file of that name: 1
+   22-rootcause-history.txt: 218 lines; run 2 has its own file of that name: 1
+   30-fix-repro-green.txt: 80 lines; run 2 has its own file of that name: 1
+   31-fix-nonvacuity.txt: 101 lines; run 2 has its own file of that name: 1
+   32-fix-full-suite.txt: 989 lines; run 2 has its own file of that name: 1
+   33-fix-oracle.txt: 73 lines; run 2 has its own file of that name: 1
+-- same-named diag script, content similarity:
+   differing lines: 109
+   run 1 lines: 23, run 2 lines: 94
+
+## run 2 agent transcripts (/home/andresfel9403/.claude/projects/-home-andresfel9403--local-share-gh-pr-pipeline-worktrees-andres9403-jinja-issue-2069): tool-call inputs only
+-- 01977411-43b4-4f02-a792-e490620403e5.jsonl: models {'claude-opus-5-5': 864}; run-1 identifier hits 21 {'ref listing / not-read statement': 9, 'self-audit grep': 12}; broad ref reads 0
+   BROAD-READ candidate 2026-11-29T03:01:45 Write '9403/jinja/commits/hw3/base-3.1.6 -q .sha`). No earlier review exists for this head.\\n- **Scope.** `git diff 15206881...04179c2 --stat` shows 16 files, only `tests/test_issue_2069.py` and `hw3/**`. `git diff --quiet 15206881 04179c2 -- src/ CHANGES.rst pyproject.toml requirements/` shows production source equal to base. Two commits, linear on `base_sha`.\\n- **Provenance.** I grepped the head tree (`hw3`, `tests`) for later versions (`3.1.[7-9]`, `3.2.`), `pull/N` and `/commit/` URLs, `origin/main`/`upstream/main`, and \\"fixed in\\"/\\"patch\\". There were no'
+-- 9409fba0-5dbf-49a6-9869-1921b3580eeb.jsonl: models {'claude-opus-5-5': 487, '<synthetic>': 2}; run-1 identifier hits 24 {'self-audit grep': 24}; broad ref reads 1
+
+## Assessment (written by the comparison agent after reading the output above)
+- Every branch-name / SHA hit in run 2's diff, tree and PR is (a) the mandated `git ls-remote` / `git branch -a`
+  listing in `hw3/evidence/00-blinding-refs.txt` with its "NOT checked out" statement, (b) the log's not-read
+  statement (`agent-log.md:29`), or (c) the reviewer's own audit greps quoted in review bodies, including the
+  phase-1 Nonblocking finding `context-names-foreign-ref`, which made the author remove a mention from `context.md`.
+- "first run" hits refer to run 2's own first execution of a script or gate, not to run 1.
+- Same-named files (`01-setup-baseline-suite.txt`, `inspect_symbols.py`, ...) are run 2's own files; the names follow
+  the skills' `NN-<phase>-<what>` scheme. The one same-named diag script differs on 109 lines (23 vs 94 lines).
+- Transcripts: no tool call by either run-2 agent names `~/jinja`, run 1's branch for reading, any run-1 SHA other than
+  in the listing/self-audits, or a broad ref read (`--all`, other `origin/*`). The one BROAD-READ candidate is review
+  prose in a Write call (it mentions `origin/main` as a pattern that was searched for), not a git command.
+- Result: **no blinding hit**. Limitation: the transcript check covers tool-call inputs only; it cannot rule out
+  knowledge that reached the agents another way (same model family, same student).
