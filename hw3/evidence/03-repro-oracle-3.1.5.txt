@@ -1,0 +1,98 @@
+jinja2: 3.1.5 from /home/andresfel9403/.cache/uv/archive-v0/AR9Q3VxwqQ0xX4h1/lib/python3.11/site-packages/jinja2/__init__.py
+python: 3.11.13
+
+R1 reporter: if/elif/else all set, then read
+  source:      {% if control == 'something' %}{% set output = 1 %}{% elif control == 'something else' %}{% set output = 2 %}{% else %}{% set output = 3 %}{% endif %}{{ output }}
+  undeclared:  ['control', 'output']
+  expected:    ['control'] DIFF
+  render ctx:  {'control': 'nope', 'output': 'FROM-CONTEXT'}
+  rendered:    '3'
+  ctx_lookups: ['control', 'output']
+
+R2 minimal: if/else both set, then read
+  source:      {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'FROM-CONTEXT'}
+  rendered:    '2'
+  ctx_lookups: ['a', 'x']
+
+R3 if/else both set, never read
+  source:      {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}
+  undeclared:  ['a', 'x']
+  expected:    ['a'] DIFF
+  render ctx:  {'a': False, 'x': 'FROM-CONTEXT'}
+  rendered:    ''
+  ctx_lookups: ['a', 'x']
+
+R4 minimal with elif: if/elif/else all set, then read
+  source:      {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'x']
+  expected:    ['a', 'b'] DIFF
+  render ctx:  {'a': False, 'b': False, 'x': 'FROM-CONTEXT'}
+  rendered:    '3'
+  ctx_lookups: ['a', 'b', 'x']
+
+R5 inside for loop: if/else both set, then read
+  source:      {% for i in seq %}{% if i %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfor %}
+  undeclared:  ['seq', 'x']
+  expected:    ['seq'] DIFF
+  render ctx:  {'seq': [0, 1], 'x': 'FROM-CONTEXT'}
+  rendered:    '21'
+  ctx_lookups: ['seq', 'x']
+
+C1 control: if only sets, then read
+  source:      {% if a %}{% set x = 1 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'x']
+  expected:    ['a', 'x'] OK
+  render ctx:  {'a': False, 'x': 'FROM-CONTEXT'}
+  rendered:    'FROM-CONTEXT'
+  ctx_lookups: ['a', 'x']
+
+C2 control: if/elif (no else) both set, then read
+  source:      {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'x']
+  expected:    ['a', 'b', 'x'] OK
+  render ctx:  {'a': False, 'b': False, 'x': 'FROM-CONTEXT'}
+  rendered:    'FROM-CONTEXT'
+  ctx_lookups: ['a', 'b', 'x']
+
+C8 control: if/elif/else, elif does NOT set, then read
+  source:      {% if a %}{% set x = 1 %}{% elif b %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['a', 'b', 'x']
+  expected:    ['a', 'b', 'x'] OK
+  render ctx:  {'a': False, 'b': True, 'x': 'FROM-CONTEXT'}
+  rendered:    'FROM-CONTEXT'
+  ctx_lookups: ['a', 'b', 'x']
+
+C9 control: test_regression #1253 template (read before set in body)
+  source:      {% if True %}{{ a.b }}{% set a = 1 %}{% elif False %}{% set a = 2 %}{% else %}{% set a = 3 %}{% endif %}{{ a }}
+  undeclared:  ['a']
+  expected:    ['a'] OK
+  render ctx:  {'a': {'b': 0}}
+  rendered:    '01'
+  ctx_lookups: ['a']
+
+C10 control: all set, elif branch reads before its set
+  source:      {% if c %}{% set x = 1 %}{% elif d %}{{ x }}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  undeclared:  ['c', 'd', 'x']
+  expected:    ['c', 'd', 'x'] OK
+  render ctx:  {'c': False, 'd': True, 'x': 'FROM-CONTEXT'}
+  rendered:    'FROM-CONTEXT2'
+  ctx_lookups: ['c', 'd', 'x']
+
+C6 control: set before if, both branches re-set, then read
+  source:      {% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  undeclared:  ['a']
+  expected:    ['a'] OK
+  render ctx:  {'a': False, 'x': 'FROM-CONTEXT'}
+  rendered:    '2'
+  ctx_lookups: ['a']
+
+A1 ambiguous: if only sets, never read
+  source:      {% if a %}{% set x = 1 %}{% endif %}
+  undeclared:  ['a', 'x']
+  expected:    None n/a
+  render ctx:  {'a': False, 'x': 'FROM-CONTEXT'}
+  rendered:    ''
+  ctx_lookups: ['a', 'x']

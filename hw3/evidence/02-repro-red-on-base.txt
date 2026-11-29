@@ -1,0 +1,80 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-8.3.4, pluggy-1.5.0 -- /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069
+configfile: pyproject.toml
+collecting ... collected 13 items
+
+tests/test_issue_2069.py::test_repro_reporter_example FAILED             [  7%]
+tests/test_issue_2069.py::test_repro_minimal_if_else FAILED              [ 15%]
+tests/test_issue_2069.py::test_repro_minimal_if_elif_else FAILED         [ 23%]
+tests/test_issue_2069.py::test_repro_if_else_inside_for_loop FAILED      [ 30%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-without-else] PASSED [ 38%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-elif-without-else] PASSED [ 46%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-branch-does-not-set] PASSED [ 53%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set] PASSED [ 61%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set] PASSED [ 69%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[set-before-if] PASSED [ 76%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something-1] PASSED [ 84%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something else-2] PASSED [ 92%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[anything-3] PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_repro_reporter_example __________________________
+tests/test_issue_2069.py:32: in test_repro_reporter_example
+    assert meta.find_undeclared_variables(ast) == {"control"}
+E   AssertionError: assert {'control', 'output'} == {'control'}
+E     
+E     Extra items in the left set:
+E     'output'
+E     
+E     Full diff:
+E       {
+E           'control',
+E     +     'output',
+E       }
+__________________________ test_repro_minimal_if_else __________________________
+tests/test_issue_2069.py:40: in test_repro_minimal_if_else
+    assert meta.find_undeclared_variables(ast) == {"a"}
+E   AssertionError: assert {'a', 'x'} == {'a'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',
+E     +     'x',
+E       }
+_______________________ test_repro_minimal_if_elif_else ________________________
+tests/test_issue_2069.py:49: in test_repro_minimal_if_elif_else
+    assert meta.find_undeclared_variables(ast) == {"a", "b"}
+E   AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',...
+E     
+E     ...Full output truncated (3 lines hidden), use '-vv' to show
+______________________ test_repro_if_else_inside_for_loop ______________________
+tests/test_issue_2069.py:59: in test_repro_if_else_inside_for_loop
+    assert meta.find_undeclared_variables(ast) == {"seq"}
+E   AssertionError: assert {'seq', 'x'} == {'seq'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'seq',
+E     +     'x',
+E       }
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_repro_reporter_example - AssertionError...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else - AssertionError:...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_elif_else - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_for_loop - Asserti...
+========================= 4 failed, 9 passed in 0.07s ==========================
