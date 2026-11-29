@@ -45,6 +45,9 @@ class Symbols:
         self.refs: t.Dict[str, str] = {}
         self.loads: t.Dict[str, t.Any] = {}
         self.stores: t.Set[str] = set()
+        # Names loaded inside a nested scope (loop, macro, block, ...) at a
+        # point where this frame did not define them yet.
+        self.nested_loads: t.Set[str] = set()
 
     def analyze_node(self, node: nodes.Node, **kwargs: t.Any) -> None:
         visitor = RootVisitor(self)
@@ -92,6 +95,7 @@ class Symbols:
         rv.refs = self.refs.copy()
         rv.loads = self.loads.copy()
         rv.stores = self.stores.copy()
+        rv.nested_loads = self.nested_loads.copy()
         return rv
 
     def store(self, name: str) -> None:
@@ -132,6 +136,7 @@ class Symbols:
             self.refs.update(sym.refs)
             self.loads.update(sym.loads)
             self.stores.update(sym.stores)
+            self.nested_loads.update(sym.nested_loads)
 
         for name in stores:
             target = self.find_ref(name)
@@ -142,6 +147,18 @@ class Symbols:
                 if outer_target is not None:
                     self.loads[target] = (VAR_LOAD_ALIAS, outer_target)
                     continue
+
+            # A name that every branch sets before anything could read it
+            # never has to be loaded from the context.
+            if all(
+                name in sym.stores
+                and sym.loads.get(target) == (VAR_LOAD_UNDEFINED, None)
+                and name not in sym.nested_loads
+                for sym in branch_symbols
+            ):
+                self.loads[target] = (VAR_LOAD_UNDEFINED, None)
+                continue
+
             self.loads[target] = (VAR_LOAD_RESOLVE, name)
 
     def dump_stores(self) -> t.Dict[str, str]:
@@ -249,25 +266,50 @@ class FrameSymbolVisitor(NodeVisitor):
     def visit_NSRef(self, node: nodes.NSRef, **kwargs: t.Any) -> None:
         self.symbols.load(node.name)
 
+    def _note_nested_loads(self, node: nodes.Node) -> None:
+        """Visiting stops at nested scopes, but code in them may still load
+        a name from this frame. Remember names this frame does not define
+        yet, so an ``if`` that sets them later keeps loading them.
+        """
+        names = [n.name for n in node.find_all(nodes.Name) if n.ctx == "load"]
+        names.extend(n.name for n in node.find_all(nodes.NSRef))
+
+        for name in names:
+            if self.symbols.find_ref(name) is None:
+                self.symbols.nested_loads.add(name)
+
     def visit_If(self, node: nodes.If, **kwargs: t.Any) -> None:
-        self.visit(node.test, **kwargs)
         original_symbols = self.symbols
 
-        def inner_visit(nodes: t.Iterable[nodes.Node]) -> "Symbols":
-            self.symbols = rv = original_symbols.copy()
+        def inner_visit(symbols: "Symbols", nodes: t.Iterable[nodes.Node]) -> "Symbols":
+            self.symbols = symbols
 
             for subnode in nodes:
                 self.visit(subnode, **kwargs)
 
             self.symbols = original_symbols
-            return rv
+            return symbols
 
-        body_symbols = inner_visit(node.body)
-        elif_symbols = inner_visit(node.elif_)
-        else_symbols = inner_visit(node.else_ or ())
-        self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+        # An elif only runs if the tests before it failed, so each elif and
+        # the else are the else branch of the previous test, as if the if
+        # blocks were nested. Walk the chain in a loop instead of recursing,
+        # since it can be very long.
+        branches: t.List[t.Tuple[Symbols, Symbols]] = []
+        symbols = original_symbols
+
+        for test_node in [node, *node.elif_]:
+            inner_visit(symbols, [test_node.test])
+            branches.append((symbols, inner_visit(symbols.copy(), test_node.body)))
+            symbols = symbols.copy()
+
+        rest = inner_visit(symbols, node.else_ or ())
+
+        for test_symbols, body_symbols in reversed(branches):
+            test_symbols.branch_update([body_symbols, rest])
+            rest = test_symbols
 
     def visit_Macro(self, node: nodes.Macro, **kwargs: t.Any) -> None:
+        self._note_nested_loads(node)
         self.symbols.store(node.name)
 
     def visit_Import(self, node: nodes.Import, **kwargs: t.Any) -> None:
@@ -293,26 +335,34 @@ class FrameSymbolVisitor(NodeVisitor):
         is visited as part of the outer scope.
         """
         self.visit(node.iter, **kwargs)
+        self._note_nested_loads(node)
 
     def visit_CallBlock(self, node: nodes.CallBlock, **kwargs: t.Any) -> None:
         self.visit(node.call, **kwargs)
+        self._note_nested_loads(node)
 
     def visit_FilterBlock(self, node: nodes.FilterBlock, **kwargs: t.Any) -> None:
         self.visit(node.filter, **kwargs)
+        self._note_nested_loads(node)
 
     def visit_With(self, node: nodes.With, **kwargs: t.Any) -> None:
         for target in node.values:
             self.visit(target)
+        self._note_nested_loads(node)
 
     def visit_AssignBlock(self, node: nodes.AssignBlock, **kwargs: t.Any) -> None:
         """Stop visiting at block assigns."""
+        self._note_nested_loads(node)
         self.visit(node.target, **kwargs)
 
     def visit_Scope(self, node: nodes.Scope, **kwargs: t.Any) -> None:
         """Stop visiting at scopes."""
+        self._note_nested_loads(node)
 
     def visit_Block(self, node: nodes.Block, **kwargs: t.Any) -> None:
         """Stop visiting at blocks."""
+        self._note_nested_loads(node)
 
     def visit_OverlayScope(self, node: nodes.OverlayScope, **kwargs: t.Any) -> None:
         """Do not visit into overlay scopes."""
+        self._note_nested_loads(node)
