@@ -26,11 +26,17 @@ _labels = {}
 
 
 def label(sym):
-    """Stable short name for a Symbols object (S0, S1, ...)."""
+    """Short name for a Symbols object (S0, S1, ...), unique within a case.
+
+    The registry keeps a reference to every labelled object, so CPython cannot
+    free it and reuse its id for a different copy while the case is traced
+    (review round 1, finding `trace-labels-alias`). Labels follow first-seen
+    order, which is deterministic, so they are reproducible across runs.
+    """
     key = id(sym)
     if key not in _labels:
-        _labels[key] = f"S{len(_labels)}"
-    return _labels[key]
+        _labels[key] = (f"S{len(_labels)}", sym)
+    return _labels[key][0]
 
 
 def fmt_loads(loads):

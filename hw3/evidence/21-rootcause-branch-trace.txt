@@ -97,15 +97,15 @@ visit_If(line 1) on S0 elif_nodes=2 has_else=True
   visit_If(line 1) on S1 elif_nodes=0 has_else=False
     branch_update on S1 (level 0), stores before = ['x']
       body copy S5: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
-      elif copy S2: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
-      else copy S6: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      elif copy S6: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
+      else copy S7: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
       merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
       names fixed up (union - self.stores) = []; store count per name = {} of 3 copies
       loads after = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
   branch_update on S0 (level 0), stores before = []
-    body copy S7: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    body copy S8: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
     elif copy S1: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
-    else copy S8: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    else copy S9: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
     merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: undefined}
     names fixed up (union - self.stores) = ['x']; store count per name = {'x': 3} of 3 copies
     loads after = {l_0_a: resolve, l_0_b: resolve, l_0_c: resolve, l_0_x: resolve}
@@ -126,7 +126,7 @@ visit_If(line 1) on S0 elif_nodes=0 has_else=True
   branch_update on S0 (level 0), stores before = []
     body copy S1: stores=['x'] loads={l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}
     elif copy S5: stores=[] loads={l_0_a: resolve}
-    else copy S4: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
+    else copy S6: stores=['x'] loads={l_0_a: resolve, l_0_x: undefined}
     merged loads before fix-up = {l_0_a: resolve, l_0_b: resolve, l_0_x: undefined}
     names fixed up (union - self.stores) = ['x']; store count per name = {'x': 2} of 3 copies
     loads after = {l_0_a: resolve, l_0_b: resolve, l_0_x: resolve}

@@ -176,6 +176,18 @@ def test_repro_if_else_inside_block(env):
             id="elif-test-reads-before-set",
         ),
         pytest.param(
+            "{% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}"
+            "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+            {"a", "seq", "x"},
+            id="for-body-in-branch-reads-before-set",
+        ),
+        pytest.param(
+            "{% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}"
+            "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+            {"a", "x"},
+            id="filter-body-in-branch-reads-before-set",
+        ),
+        pytest.param(
             "{% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}"
             "{% endif %}{{ x }}",
             {"a"},
@@ -219,6 +231,27 @@ def test_control_still_reported_when_context_is_used(env, source, expected):
             {"a": False, "x": "ctx"},
             "2",
             id="elif-test-reads-before-set",
+        ),
+        pytest.param(
+            "{% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}"
+            "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+            {"a": True, "seq": [0], "x": "ctx"},
+            "ctx1",
+            id="for-body-in-branch-reads-before-set",
+        ),
+        pytest.param(
+            "{% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}"
+            "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+            {"a": True, "x": "ctx"},
+            "CTX1",
+            id="filter-body-in-branch-reads-before-set",
+        ),
+        pytest.param(
+            "{% if a %}{% set y %}{{ x }}{% endset %}{% set x = 1 %}{{ y }}"
+            "{% else %}{% set x = 2 %}{% endif %}{{ x }}",
+            {"a": True, "x": "ctx"},
+            "ctx1",
+            id="set-block-in-branch-reads-before-set",
         ),
     ],
 )

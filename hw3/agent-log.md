@@ -607,6 +607,15 @@ stored earlier in that frame (and not defined in an enclosing frame) gets
   lookup per affected name (no output change). The only public API that
   exposes the defect is `meta.find_undeclared_variables`. A fix in the shared
   analysis changes generated code too, so rendering must be re-checked in Part 3.
+  **[Revised in review round 1, `blast-radius-overclaim`]:** "only public API
+  that exposes the defect" overclaimed. My own probe observed the lookup
+  through the public `Environment.context_class`. The lookup is also visible
+  to a plain `Mapping` passed to `Template.new_context(mapping, shared=True)`
+  (`27-rootcause-r1-new-context.txt`: R2 asks the mapping for `['a', 'x']`,
+  C6 only for `['a']`, both output `'2'`). Correct statement: rendered output
+  is unchanged; there is one redundant context lookup per affected name,
+  observable through `context_class` or a shared mapping passed to
+  `new_context`; `find_undeclared_variables` is the API whose *result* is wrong.
 - **Agent misstep?** no.
 - **Screenshot:** none.
 
@@ -662,6 +671,11 @@ stored earlier in that frame (and not defined in an enclosing frame) gets
   the branch information `branch_update` receives. It always passes three
   copies (`body`, the whole `elif_` list, `else`), and analyses each `elif`
   node as a standalone `if` without `else` on one shared copy.
+- `src/jinja2/idtracking.py:291-318`, `FrameSymbolVisitor.visit_For`,
+  `visit_CallBlock`, `visit_FilterBlock`, `visit_With`, `visit_AssignBlock`,
+  `visit_Scope`, `visit_Block`, `visit_OverlayScope`: these do not descend
+  into child bodies, so reads inside them never reach the branch copies
+  (added in review round 1).
 - `src/jinja2/meta.py:25-31`, `TrackingCodeGenerator.enter_frame`: reports
   exactly the frame's `resolve` loads (where the symptom surfaces, not where
   the decision is made; H8).
@@ -674,8 +688,10 @@ the context at frame entry" (`resolve`). It never asks whether *every* path
 through the `if` assigns the name before reading it (H1, H2). So a name
 assigned in all branches ends up in exactly the same frame state as a name
 assigned in only one branch (H8). The compiler then emits a redundant
-`l_N_x = resolve('x')`, harmless at runtime because every path overwrites it
-(H7). `find_undeclared_variables`, which returns precisely the frame's
+`l_N_x = resolve('x')`, which does not change rendered output because every
+path overwrites it (H7). The lookup itself is observable through
+`Environment.context_class` or a shared mapping passed to `new_context`
+(`27-…`). `find_undeclared_variables`, which returns precisely the frame's
 `resolve` loads, reports `x`. The per-branch data needed for a coverage
 decision is also distorted before the merge:
 - an absent `elif`/`else` yields an empty copy that looks like a branch
@@ -684,6 +700,36 @@ decision is also distorted before the merge:
   alternatives (H6, N4 trace);
 - `self.loads.update` lets a later branch's `undefined` overwrite an earlier
   branch's `resolve` (H5).
+
+**[Added in review round 1, `child-scope-reads-invisible`]** Some of the
+per-branch data is *absent*, not just distorted. `FrameSymbolVisitor` does not
+descend into child scopes: `visit_For` visits only `node.iter`, while
+`visit_CallBlock`, `visit_FilterBlock`, `visit_With` and `visit_AssignBlock`
+stop at the child body (`src/jinja2/idtracking.py:291-309`), and so do
+`Scope`, `Block` and `OverlayScope` (`:311-318`). So a read of `x` inside a
+`for`/`filter`/`call`/`with`/set-block body that runs before the branch's own
+`set x` never reaches the branch copies. K2
+(`{% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}`)
+hands the root `branch_update` exactly the same input as R2 (frame plus three
+copies, every name; `26-rootcause-r1-child-scope.txt`, Part A: `True`). Yet
+R2 must not resolve `x` (the defect), while K2 must keep resolving it: on the
+`a` path the filter body reads the context value, and K2 renders `'CTX1'`.
+Therefore **no rule computed inside `branch_update` from the inputs it
+receives today can be correct**, even with `elif`s treated as alternatives
+and nested `if`s composed. The information "this branch reads the name, in
+any nested child scope, before it assigns it" must reach the place where the
+initial load is decided. Where to compute it (the visitor, `branch_update`,
+or elsewhere) is a Part 3 design decision. This is H8's argument one level
+up: H8 showed `meta` cannot tell R2 from C1; this shows `branch_update`
+cannot tell R2 from K2. On base, K1-K3 render correctly only because the
+unconditional fix-up resolves every branch-stored name. With the fix-up
+ablated they render `'1'` instead of `'ctx1'`/`'CTX1'` (`26-…`, Part C).
+Child-scope invisibility is a general property of the frame analysis, not
+specific to `if`: P6
+(`{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{{ x }}`, no `if`)
+already shadows the context value on base (renders `'1'`, `meta` `['seq']`).
+That behaviour is pre-existing and out of scope, but it shows what a narrowed
+fix-up would turn K1-K3 into.
 
 **Relation to the earlier change.** Before `66587ce` ("Fix bug where set would
 sometimes fail within if", issue 1253, first released in 3.1.5),
@@ -708,15 +754,21 @@ block, `with`, `filter`, `call`, `{% set %}` block), an `{% if %}` whose
 branches assign a name that is not assigned earlier in that frame, nor defined
 in an enclosing frame, gets that name reported. This happens whether or not
 every path assigns it, and whether or not it is ever read. The defect is the
-subset where every path assigns before any read (T0, R1-R5, S1-S3, S6-S8,
-P1-P5). Verified predictions: `20-rootcause-predictions.txt` (P1-P5 fail as
-predicted; NM1-NM4 keep their correct results).
+subset where every path assigns before any read, including reads inside child
+scopes of a branch (T0, R1-R5, S1-S3, S6-S8, P1-P5). Verified predictions:
+`20-rootcause-predictions.txt` (P1-P5 fail as predicted; NM1-NM4 keep their
+correct results). Round 1 adds for-`else` (M1) as one more frame kind
+(`26-…`). The ablation confirms the fix-up loop is the only source of the
+extra name in R5, S6, S7, P1-P4 and M1.
 
 **Invariants a correct fix must preserve.**
 1. A name read before assignment on any path keeps a context load: in the
-   `if` test, an `elif` test, or a branch body before its own `set` (NM2, N3,
-   C9, C10, `tests/test_regression.py:753`). Do not reopen issue 1253:
-   rendering of those templates must still take the context value.
+   `if` test, an `elif` test, a branch body before its own `set` (NM2, N3,
+   C9, C10, `tests/test_regression.py:753`), or **inside a child scope of a
+   branch (`for`/`filter`/`call`/`with`/set-block body) that runs before
+   that branch's assignment** (K1, K2, K3; added in review round 1). Do not
+   reopen issue 1253: rendering of those templates must still take the
+   context value (K1 `'ctx1'`, K2 `'CTX1'`, K3 `'ctx1'`).
 2. A name not assigned on every path keeps its context load and its rendering
    fallback: missing `else`, an `elif` that does not assign, or a nested `if`
    that does not cover every path (C1, C2, C8, N4, N5).
@@ -726,10 +778,12 @@ predicted; NM1-NM4 keep their correct results).
    compose: S1 is covered, N5 is not.
 4. Names defined in an enclosing frame keep the alias path (NM1). Names
    assigned before the `if` in the same frame are unaffected (C6).
-5. Every frame kind behaves the same (R5, S6, S7, P1-P4).
+5. Every frame kind behaves the same (R5, S6, S7, P1-P4, M1).
 6. Rendering output is unchanged everywhere. The all-paths-assigned case may
-   drop its redundant `resolve` from the generated code, but the full suite
-   (909 baseline) and the 16 Part 1 controls must stay green.
+   drop its redundant `resolve` from the generated code. That removes a
+   context lookup observable through `context_class` or a shared
+   `new_context` mapping: an intended, observable change. The full suite
+   (909 baseline) and the 21 Part 1/2 controls must stay green.
 7. Scope: A1 and `macro`/`import` in every branch are non-goals. They share
    `Symbols.store`, so a fix in `branch_update` may change them; Part 3
    records their before/after values instead of asserting them.
@@ -737,3 +791,120 @@ predicted; NM1-NM4 keep their correct results).
 **Not established.** That `66587ce` is the *only* behavioural change between
 3.1.4 and 3.1.5 in this area. H3 shows sufficiency on the 27 Part 1 tests
 plus the issue-1253 test, not exhaustiveness.
+
+### [Part 2] Review round 1 - predictions before verification - 2026-11-29 11:06
+- **Input:** reviewer COMMENT review `6101484717` (`Verdict: CHANGES`, sentinel
+  `cs593-hw3-review:phase=2:round=1:sha=33a0f64`): 1 Blocking
+  (`child-scope-reads-invisible`), 2 Nonblocking (`blast-radius-overclaim`,
+  `trace-labels-alias`); no inline threads. Workspace clean, on
+  `hw3/issue-2069-loop`, equal to the PR head `33a0f64`. (The PR now shows
+  `isDraft: false`. I did not change that; it is outside the author's authorization.)
+- **Pipeline note:** `pipeline.py claim` for the round-1 files was refused
+  again ("File claims can be changed only before implementation completes").
+  That is a stage rule, not a conflict; all new files are under this run's `hw3/`.
+- **Predictions for `hw3/diag/rc_r1_child_scope.py`** (written before it ran):
+  - Part A: R2 and K2 give the root `branch_update` identical input (`True`).
+  - Part B (base): K1 `meta ['a','seq','x']`, render `'ctx1'`; K2 `['a','x']`,
+    `'CTX1'`; K3 render `'ctx1'`. The first three come from the review.
+    My own addition, P6 (`{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{{ x }}`,
+    no `if`): the loop body's read is invisible to the root analysis, and
+    `set x` gives `x` an `undefined` initial load. So I predict `meta ['seq']`
+    and render `'1'`: the context `x` is shadowed, a pre-existing behaviour.
+  - Part C (fix-up loop ablated, diagnostic only): R2 `['a']`; C1 `['a']` and
+    renders `''` (wrong); K1 `['a','seq']` renders `'1'`; K2 `['a']` renders
+    `'1'`; K3 renders `'1'`. The test file under the ablation: all 11
+    reproductions pass, and the partial-coverage and read-before-set controls fail.
+  - Added after the first run, before the second: frame cases R5 `for`, S6
+    macro, S7 block, P1 `with`, P2 `filter`, P3 `call`, P4 set-block and M1
+    for-`else` (meta only). Each reports `x` on base, and loses exactly `x`
+    under the ablation (R5/M1 keep `seq`, S6 becomes `[]`, the others `['a']`).
+
+### [Part 2] Review round 1 - address - 2026-11-29 11:09
+- **Verification runs** (all on the unmodified base; `src/` untouched):
+  - `uv run --no-sync python hw3/diag/rc_r1_child_scope.py` ->
+    `hw3/evidence/26-rootcause-r1-child-scope.txt`. **All predictions above
+    held:**
+    - Part A: R2/K2 `branch_update` input identical, `True`.
+    - Part B: K1 `['a','seq','x']`/`'ctx1'`, K2 `['a','x']`/`'CTX1'`, K3
+      `'ctx1'`, P6 `['seq']`/`'1'`.
+    - Part C (ablation): R2 `['a']`, C1 `['a']`/`''`, K1-K3 render `'1'`.
+      Every frame case loses exactly `x`. The test file under the ablation
+      gives `17 failed, 15 passed`, including all 5 new controls.
+  - `uv run --no-sync python hw3/diag/rc_r1_new_context.py` ->
+    `hw3/evidence/27-rootcause-r1-new-context.txt`: R2 `output='2'`, mapping
+    asked for `['a', 'x']`; C6 `output='2'`, `['a']`.
+  - The `rc_branch_trace.py` label fix: two consecutive runs are
+    byte-identical (`diff` empty). The only changes from the committed
+    `21-…` are the five aliased label lines in the N4 and S1 sections
+    (`S2`->`S6`, `S6`->`S7`, `S7`->`S8`, `S8`->`S9`, `S4`->`S6`). `S1`, the
+    shared `elif` copy, keeps its label; no verdict changes.
+
+Findings:
+
+1. `child-scope-reads-invisible` (Blocking). Claim: "a read of `x` inside such
+   a body, executed before the branch's own `set x`, never reaches the branch
+   copies at all … no rule computed in `branch_update` from what it receives
+   today can be correct."
+   - **Disposition:** actionable, fixed in the diagnosis. Production source is untouched.
+     - The `## Root cause` section gains an **[Added in review round 1]**
+       paragraph. It covers the absent data (`idtracking.py:291-318`), the
+       R2/K2 identical-input proof, the consequence (the information must
+       reach the decision point, placement left to Part 3), the base's
+       accidental correctness for K1-K3 via the unconditional fix-up, and the
+       pre-existing P6 shadowing.
+     - The Location list now includes `:291-318`. Invariant 1 now includes
+       child-scope reads (K1-K3 with their render values). The general-class
+       paragraph says "including reads inside child scopes". Checkpoint items
+       3 and 7 and open doubt 4 are updated.
+     - New controls in `tests/test_issue_2069.py` (pass on base):
+       `meta` `for-body-in-branch-reads-before-set` (K1 -> `{'a','seq','x'}`)
+       and `filter-body-in-branch-reads-before-set` (K2 -> `{'a','x'}`).
+       Render `for-body-…` (K1 `'ctx1'`), `filter-body-…` (K2 `'CTX1'`) and
+       `set-block-in-branch-reads-before-set` (K3 `'ctx1'`). K3's `meta` is
+       not asserted, because its `y` is the out-of-scope A1 kind. All 5 fail
+       under the ablation (`26-…`), so they are non-vacuous against a fix that
+       drops the context load.
+   - **Evidence:** `26-rootcause-r1-child-scope.txt`, `28-rootcause-r1-tests-on-base.txt`.
+   - **Reviewer right? yes.** My mechanism listed three distortions and missed
+     that some reads never reach the decision at all. Invariant 1, as I wrote
+     it, would have let a Part 3 fix change K1-K3's rendering while passing
+     every test. This is an author miss the reviewer caught.
+2. `blast-radius-overclaim` (Nonblocking). Claim: "the lookup is observable to
+   custom contexts and shared mappings", so "only public API that exposes the
+   defect" is too strong.
+   - **Disposition:** actionable, fixed. H7 verdict, Mechanism, invariant 6
+     and checkpoint item 5 now say: output unchanged; one redundant lookup per
+     affected name, observable through `context_class` or a shared mapping
+     passed to `new_context`; `find_undeclared_variables` is the API whose
+     *result* is wrong. A removed lookup is an intended, observable change for Part 3.
+   - **Evidence:** `27-rootcause-r1-new-context.txt`; my own `23-…` already
+     showed the `context_class` path.
+   - **Reviewer right? yes.** My own probe contradicted my wording.
+3. `trace-labels-alias` (Nonblocking). Claim: `label()` keys on `id(sym)`,
+   CPython reuses ids, so labels alias freed copies (`21-…:99-100`, `:129`).
+   - **Disposition:** actionable, fixed. The registry now keeps a reference to
+     each labelled object for the case being traced, so its id cannot be
+     reused. Labels follow deterministic first-seen order. I regenerated
+     `21-…` and verified reproducibility with two identical runs.
+   - **Evidence:** regenerated `21-rootcause-branch-trace.txt`.
+   - **Reviewer right? yes.** My docstring called the labels "stable" without
+     checking; the `S2` at old `:100` was indeed a different object from `:91`.
+
+Re-run checks:
+- `uv run --no-sync python -m pytest -v --tb=line tests/test_issue_2069.py` ->
+  `28-rootcause-r1-tests-on-base.txt`: **11 failed, 21 passed**. Exactly 11
+  `AssertionError` lines, at the same 11 assertion lines with the same
+  messages as before. My first count script matched summary lines too and
+  said 13; an exact regex gave 11.
+- `uv run --no-sync python -m pytest -q --tb=no` -> `29-rootcause-r1-full-suite.txt`:
+  **11 failed, 930 passed** (909 baseline + 21 controls).
+- `rc_counterfactual_pre66587ce.py` re-run because the test file changed ->
+  `25-…` now `16 failed, 17 passed`. On the 27 tests it shares with the 3.1.4
+  oracle (`09-…`) the outcomes are still identical. The 5 new controls pass
+  under the pre-`66587ce` rule (count 2 of 3 -> `resolve`). H3 is unchanged.
+- `ruff 0.8.4` `check --no-fix` and `format --check` on the test file and `hw3/diag/`.
+- **Agent misstep?** yes: the missing child-scope gap and the overclaimed
+  blast radius in my Part 2 diagnosis, the unchecked "stable" label claim, and
+  a loose count filter (13 vs. 11) during verification.
+- **Screenshot:** `26-…` Part A (`identical input: True`) next to Part B's
+  K2 `'CTX1'`, and the Part C ablation failures.

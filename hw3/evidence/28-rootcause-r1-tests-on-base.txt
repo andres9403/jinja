@@ -1,0 +1,65 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-8.3.4, pluggy-1.5.0 -- /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069
+configfile: pyproject.toml
+collecting ... collected 32 items
+
+tests/test_issue_2069.py::test_repro_reporter_example FAILED             [  3%]
+tests/test_issue_2069.py::test_repro_smallest_if_else_without_read FAILED [  6%]
+tests/test_issue_2069.py::test_repro_minimal_if_else FAILED              [  9%]
+tests/test_issue_2069.py::test_repro_minimal_if_elif_else FAILED         [ 12%]
+tests/test_issue_2069.py::test_repro_if_elif_elif_else FAILED            [ 15%]
+tests/test_issue_2069.py::test_repro_nested_if_else_covers_all_paths FAILED [ 18%]
+tests/test_issue_2069.py::test_repro_block_set_in_both_branches FAILED   [ 21%]
+tests/test_issue_2069.py::test_repro_tuple_set_in_both_branches FAILED   [ 25%]
+tests/test_issue_2069.py::test_repro_if_else_inside_for_loop FAILED      [ 28%]
+tests/test_issue_2069.py::test_repro_if_else_inside_macro FAILED         [ 31%]
+tests/test_issue_2069.py::test_repro_if_else_inside_block FAILED         [ 34%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-without-else] PASSED [ 37%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-elif-without-else] PASSED [ 40%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-branch-does-not-set] PASSED [ 43%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[second-elif-does-not-set] PASSED [ 46%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[nested-if-does-not-cover-all-paths] PASSED [ 50%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set] PASSED [ 53%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set] PASSED [ 56%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-test-reads-before-set] PASSED [ 59%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[for-body-in-branch-reads-before-set] PASSED [ 62%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[filter-body-in-branch-reads-before-set] PASSED [ 65%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[set-before-if] PASSED [ 68%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[second-elif-does-not-set] PASSED [ 71%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[nested-if-does-not-cover-all-paths] PASSED [ 75%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-body-reads-before-set] PASSED [ 78%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-test-reads-before-set] PASSED [ 81%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[for-body-in-branch-reads-before-set] PASSED [ 84%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[filter-body-in-branch-reads-before-set] PASSED [ 87%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[set-block-in-branch-reads-before-set] PASSED [ 90%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something-1] PASSED [ 93%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something else-2] PASSED [ 96%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[anything-3] PASSED [100%]
+
+=================================== FAILURES ===================================
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:37: AssertionError: assert {'control', 'output'} == {'control'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:43: AssertionError: assert {'x'} == set()
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:51: AssertionError: assert {'a', 'x'} == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:60: AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:69: AssertionError: assert {'a', 'b', 'c', 'x'} == {'a', 'b', 'c'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:78: AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:87: AssertionError: assert {'a', 'x'} == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:96: AssertionError: assert {'a', 'x', 'y'} == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:106: AssertionError: assert {'seq', 'x'} == {'seq'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:115: AssertionError: assert {'x'} == set()
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:124: AssertionError: assert {'a', 'x'} == {'a'}
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_repro_reporter_example - AssertionError...
+FAILED tests/test_issue_2069.py::test_repro_smallest_if_else_without_read - A...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else - AssertionError:...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_elif_else - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_elif_elif_else - AssertionErro...
+FAILED tests/test_issue_2069.py::test_repro_nested_if_else_covers_all_paths
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_tuple_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_for_loop - Asserti...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_macro - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_block - AssertionE...
+======================== 11 failed, 21 passed in 0.05s =========================
