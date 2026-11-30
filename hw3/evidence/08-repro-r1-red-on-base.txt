@@ -1,0 +1,192 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-8.3.4, pluggy-1.5.0 -- /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069
+configfile: pyproject.toml
+collecting ... collected 27 items
+
+tests/test_issue_2069.py::test_repro_reporter_example FAILED             [  3%]
+tests/test_issue_2069.py::test_repro_smallest_if_else_without_read FAILED [  7%]
+tests/test_issue_2069.py::test_repro_minimal_if_else FAILED              [ 11%]
+tests/test_issue_2069.py::test_repro_minimal_if_elif_else FAILED         [ 14%]
+tests/test_issue_2069.py::test_repro_if_elif_elif_else FAILED            [ 18%]
+tests/test_issue_2069.py::test_repro_nested_if_else_covers_all_paths FAILED [ 22%]
+tests/test_issue_2069.py::test_repro_block_set_in_both_branches FAILED   [ 25%]
+tests/test_issue_2069.py::test_repro_tuple_set_in_both_branches FAILED   [ 29%]
+tests/test_issue_2069.py::test_repro_if_else_inside_for_loop FAILED      [ 33%]
+tests/test_issue_2069.py::test_repro_if_else_inside_macro FAILED         [ 37%]
+tests/test_issue_2069.py::test_repro_if_else_inside_block FAILED         [ 40%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-without-else] PASSED [ 44%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-elif-without-else] PASSED [ 48%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-branch-does-not-set] PASSED [ 51%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[second-elif-does-not-set] PASSED [ 55%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[nested-if-does-not-cover-all-paths] PASSED [ 59%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set] PASSED [ 62%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set] PASSED [ 66%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-test-reads-before-set] PASSED [ 70%]
+tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[set-before-if] PASSED [ 74%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[second-elif-does-not-set] PASSED [ 77%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[nested-if-does-not-cover-all-paths] PASSED [ 81%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-body-reads-before-set] PASSED [ 85%]
+tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-test-reads-before-set] PASSED [ 88%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something-1] PASSED [ 92%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[something else-2] PASSED [ 96%]
+tests/test_issue_2069.py::test_control_reporter_template_renders[anything-3] PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_repro_reporter_example __________________________
+tests/test_issue_2069.py:37: in test_repro_reporter_example
+    assert meta.find_undeclared_variables(ast) == {"control"}
+E   AssertionError: assert {'control', 'output'} == {'control'}
+E     
+E     Extra items in the left set:
+E     'output'
+E     
+E     Full diff:
+E       {
+E           'control',
+E     +     'output',
+E       }
+___________________ test_repro_smallest_if_else_without_read ___________________
+tests/test_issue_2069.py:43: in test_repro_smallest_if_else_without_read
+    assert meta.find_undeclared_variables(ast) == set()
+E   AssertionError: assert {'x'} == set()
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E     - set()
+E     + {
+E     +     'x',
+E     + }
+__________________________ test_repro_minimal_if_else __________________________
+tests/test_issue_2069.py:51: in test_repro_minimal_if_else
+    assert meta.find_undeclared_variables(ast) == {"a"}
+E   AssertionError: assert {'a', 'x'} == {'a'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',
+E     +     'x',
+E       }
+_______________________ test_repro_minimal_if_elif_else ________________________
+tests/test_issue_2069.py:60: in test_repro_minimal_if_elif_else
+    assert meta.find_undeclared_variables(ast) == {"a", "b"}
+E   AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',...
+E     
+E     ...Full output truncated (3 lines hidden), use '-vv' to show
+_________________________ test_repro_if_elif_elif_else _________________________
+tests/test_issue_2069.py:69: in test_repro_if_elif_elif_else
+    assert meta.find_undeclared_variables(ast) == {"a", "b", "c"}
+E   AssertionError: assert {'a', 'b', 'c', 'x'} == {'a', 'b', 'c'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+__________________ test_repro_nested_if_else_covers_all_paths __________________
+tests/test_issue_2069.py:78: in test_repro_nested_if_else_covers_all_paths
+    assert meta.find_undeclared_variables(ast) == {"a", "b"}
+E   AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',...
+E     
+E     ...Full output truncated (3 lines hidden), use '-vv' to show
+____________________ test_repro_block_set_in_both_branches _____________________
+tests/test_issue_2069.py:87: in test_repro_block_set_in_both_branches
+    assert meta.find_undeclared_variables(ast) == {"a"}
+E   AssertionError: assert {'a', 'x'} == {'a'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',
+E     +     'x',
+E       }
+____________________ test_repro_tuple_set_in_both_branches _____________________
+tests/test_issue_2069.py:96: in test_repro_tuple_set_in_both_branches
+    assert meta.find_undeclared_variables(ast) == {"a"}
+E   AssertionError: assert {'a', 'x', 'y'} == {'a'}
+E     
+E     Extra items in the left set:
+E     'y'
+E     'x'
+E     
+E     Full diff:
+E       {...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+______________________ test_repro_if_else_inside_for_loop ______________________
+tests/test_issue_2069.py:106: in test_repro_if_else_inside_for_loop
+    assert meta.find_undeclared_variables(ast) == {"seq"}
+E   AssertionError: assert {'seq', 'x'} == {'seq'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'seq',
+E     +     'x',
+E       }
+_______________________ test_repro_if_else_inside_macro ________________________
+tests/test_issue_2069.py:115: in test_repro_if_else_inside_macro
+    assert meta.find_undeclared_variables(ast) == set()
+E   AssertionError: assert {'x'} == set()
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E     - set()
+E     + {
+E     +     'x',
+E     + }
+_______________________ test_repro_if_else_inside_block ________________________
+tests/test_issue_2069.py:124: in test_repro_if_else_inside_block
+    assert meta.find_undeclared_variables(ast) == {"a"}
+E   AssertionError: assert {'a', 'x'} == {'a'}
+E     
+E     Extra items in the left set:
+E     'x'
+E     
+E     Full diff:
+E       {
+E           'a',
+E     +     'x',
+E       }
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_repro_reporter_example - AssertionError...
+FAILED tests/test_issue_2069.py::test_repro_smallest_if_else_without_read - A...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else - AssertionError:...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_elif_else - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_elif_elif_else - AssertionErro...
+FAILED tests/test_issue_2069.py::test_repro_nested_if_else_covers_all_paths
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_tuple_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_for_loop - Asserti...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_macro - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_block - AssertionE...
+======================== 11 failed, 16 passed in 0.07s =========================

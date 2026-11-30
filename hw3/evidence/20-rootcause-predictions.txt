@@ -1,0 +1,49 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+P1 [fail] {% with %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endwith %}
+  base result:      ['a', 'x']
+  predicted (base): ['a', 'x'] -> prediction HELD
+  contract value:   ['a'] -> base is DEFECT (base != contract)
+
+P2 [fail] {% filter upper %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfilter %}
+  base result:      ['a', 'x']
+  predicted (base): ['a', 'x'] -> prediction HELD
+  contract value:   ['a'] -> base is DEFECT (base != contract)
+
+P3 [fail] {% macro m() %}{{ caller() }}{% endmacro %}{% call m() %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endcall %}
+  base result:      ['a', 'x']
+  predicted (base): ['a', 'x'] -> prediction HELD
+  contract value:   ['a'] -> base is DEFECT (base != contract)
+
+P4 [fail] {% set out %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endset %}{{ out }}
+  base result:      ['a', 'x']
+  predicted (base): ['a', 'x'] -> prediction HELD
+  contract value:   ['a'] -> base is DEFECT (base != contract)
+
+P5 [fail] {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{% if b %}{% set x = 3 %}{% else %}{% set x = 4 %}{% endif %}{{ x }}
+  base result:      ['a', 'b', 'x']
+  predicted (base): ['a', 'b', 'x'] -> prediction HELD
+  contract value:   ['a', 'b'] -> base is DEFECT (base != contract)
+
+NM1 [keep] {% set x = 0 %}{% for i in seq %}{% if i %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}{% endfor %}
+  base result:      ['seq']
+  predicted (base): ['seq'] -> prediction HELD
+  contract value:   ['seq'] -> base is correct
+
+NM2 [keep] {% if x %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  base result:      ['x']
+  predicted (base): ['x'] -> prediction HELD
+  contract value:   ['x'] -> base is correct
+
+NM3 [keep] {% if a %}{% set x = 1 %}{% else %}{% set y = 2 %}{% endif %}{{ x }}{{ y }}
+  base result:      ['a', 'x', 'y']
+  predicted (base): ['a', 'x', 'y'] -> prediction HELD
+  contract value:   ['a', 'x', 'y'] -> base is correct
+
+NM4 [keep] {% with %}{% if a %}{% set x = 1 %}{% endif %}{{ x }}{% endwith %}
+  base result:      ['a', 'x']
+  predicted (base): ['a', 'x'] -> prediction HELD
+  contract value:   ['a', 'x'] -> base is correct
+
+predictions held: 9/9

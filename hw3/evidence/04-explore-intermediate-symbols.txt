@@ -1,0 +1,111 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+========================================================================
+R1 reporter: if/elif/else all set, then read
+  source: {% if control == 'something' %}{% set output = 1 %}{% elif control == 'something else' %}{% set output = 2 %}{% else %}{% set output = 3 %}{% endif %}{{ output }}
+  frame loads: [{'l_0_control': ('resolve', 'control'), 'l_0_output': ('resolve', 'output')}]
+  find_undeclared_variables: ['control', 'output']
+  compiled resolve lines:
+     l_0_control = resolve('control')
+     l_0_output = resolve('output')
+
+========================================================================
+R2 if/else both set, then read
+  source: {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+R3 if/else both set, never read
+  source: {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+R4 if/elif/else all set, never read
+  source: {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% else %}{% set x = 3 %}{% endif %}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x'), 'l_0_b': ('resolve', 'b')}]
+  find_undeclared_variables: ['a', 'b', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+     l_0_b = resolve('b')
+
+========================================================================
+C1 if only (no else) sets, then read
+  source: {% if a %}{% set x = 1 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+C2 if/elif (no else) both set, then read
+  source: {% if a %}{% set x = 1 %}{% elif b %}{% set x = 2 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x'), 'l_0_b': ('resolve', 'b')}]
+  find_undeclared_variables: ['a', 'b', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+     l_0_b = resolve('b')
+
+========================================================================
+C3 if/else, only else sets, then read
+  source: {% if a %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+C4 if only sets, never read
+  source: {% if a %}{% set x = 1 %}{% endif %}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+C5 if/else both set, read inside if body
+  source: {% if a %}{% set x = 1 %}{{ x }}{% else %}{% set x = 2 %}{% endif %}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x')}]
+  find_undeclared_variables: ['a', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+
+========================================================================
+C6 set before if, if/else both re-set, then read
+  source: {% set x = 0 %}{% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_x': ('undefined', None), 'l_0_a': ('resolve', 'a')}]
+  find_undeclared_variables: ['a']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+
+========================================================================
+C7 docstring example
+  source: {% set foo = 42 %}{{ bar + foo }}
+  frame loads: [{'l_0_foo': ('undefined', None), 'l_0_bar': ('resolve', 'bar')}]
+  find_undeclared_variables: ['bar']
+  compiled resolve lines:
+     l_0_bar = resolve('bar')
+
+========================================================================
+C8 if/elif/else, elif branch does NOT set, then read
+  source: {% if a %}{% set x = 1 %}{% elif b %}{% else %}{% set x = 3 %}{% endif %}{{ x }}
+  frame loads: [{'l_0_a': ('resolve', 'a'), 'l_0_x': ('resolve', 'x'), 'l_0_b': ('resolve', 'b')}]
+  find_undeclared_variables: ['a', 'b', 'x']
+  compiled resolve lines:
+     l_0_a = resolve('a')
+     l_0_x = resolve('x')
+     l_0_b = resolve('b')

@@ -1,0 +1,5 @@
+python: 3.11.13
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+result: ['control', 'output']
+expected: ['control']
+matches expected: False

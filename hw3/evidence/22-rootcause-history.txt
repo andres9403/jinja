@@ -1,0 +1,213 @@
+$ git log --format=%h %ad %s --date=short 15206881c006c79667fe5154fe80c01c65410679 -- src/jinja2/idtracking.py
+66587ce 2022-05-02 Fix bug where set would sometimes fail within if
+ded9915 2023-08-23 improve annotations for methods returning copies
+3adf44d 2024-08-23 apply ruff fixes
+cdc4f1d 2021-12-26 fix new mypy findings
+4c703ec 2021-05-26 make compile_templates deterministic
+be15556 2021-05-08 add type annotations
+2a8515d 2020-01-28 apply pyupgrade and f-strings
+148a191 2020-01-27 remove _compat module
+86f1432 2020-01-26 Revert "rename directory to jinja"
+eac9acb 2020-01-10 rename directory to jinja
+04c8787 2020-01-10 apply black
+d177eeb 2020-01-09 apply reorder-python-imports
+e1e1e7d 2020-01-09 move to src directory
+[exit 0]
+
+$ git blame -L 123,145 15206881c006c79667fe5154fe80c01c65410679 -- src/jinja2/idtracking.py
+be15556d src/jinja2/idtracking.py (David Lord        2021-05-08 13:03:15 -0700 123)     def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 124)         stores: t.Set[str] = set()
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 125) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 126)         for branch in branch_symbols:
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 127)             stores.update(branch.stores)
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 128) 
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 129)         stores.difference_update(self.stores)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 130) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 131)         for sym in branch_symbols:
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 132)             self.refs.update(sym.refs)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 133)             self.loads.update(sym.loads)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 134)             self.stores.update(sym.stores)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 135) 
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 136)         for name in stores:
+66587ce9 src/jinja2/idtracking.py (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 137)             target = self.find_ref(name)
+04c87871 src/jinja2/idtracking.py (David Lord        2020-01-10 07:46:18 -0800 138)             assert target is not None, "should not happen"
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 139) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 140)             if self.parent is not None:
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 141)                 outer_target = self.parent.find_ref(name)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 142)                 if outer_target is not None:
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 143)                     self.loads[target] = (VAR_LOAD_ALIAS, outer_target)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 144)                     continue
+b5d99210 jinja2/idtracking.py     (Armin Ronacher    2017-01-02 12:09:45 +0100 145)             self.loads[target] = (VAR_LOAD_RESOLVE, name)
+[exit 0]
+
+$ git blame -L 252,268 15206881c006c79667fe5154fe80c01c65410679 -- src/jinja2/idtracking.py
+be15556d src/jinja2/idtracking.py (David Lord      2021-05-08 13:03:15 -0700 252)     def visit_If(self, node: nodes.If, **kwargs: t.Any) -> None:
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 253)         self.visit(node.test, **kwargs)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 254)         original_symbols = self.symbols
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 255) 
+be15556d src/jinja2/idtracking.py (David Lord      2021-05-08 13:03:15 -0700 256)         def inner_visit(nodes: t.Iterable[nodes.Node]) -> "Symbols":
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 257)             self.symbols = rv = original_symbols.copy()
+be15556d src/jinja2/idtracking.py (David Lord      2021-05-08 13:03:15 -0700 258) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 259)             for subnode in nodes:
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 260)                 self.visit(subnode, **kwargs)
+be15556d src/jinja2/idtracking.py (David Lord      2021-05-08 13:03:15 -0700 261) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 262)             self.symbols = original_symbols
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 263)             return rv
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 264) 
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 265)         body_symbols = inner_visit(node.body)
+cde2a54b jinja2/idtracking.py     (Adrian Moennich 2017-08-22 22:59:57 +0200 266)         elif_symbols = inner_visit(node.elif_)
+b5d99210 jinja2/idtracking.py     (Armin Ronacher  2017-01-02 12:09:45 +0100 267)         else_symbols = inner_visit(node.else_ or ())
+cde2a54b jinja2/idtracking.py     (Adrian Moennich 2017-08-22 22:59:57 +0200 268)         self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+[exit 0]
+
+$ git blame -L 753,760 15206881c006c79667fe5154fe80c01c65410679 -- tests/test_regression.py
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 753) def test_load_parameter_when_set_in_all_if_branches(env):
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 754)     tmpl = env.from_string(
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 755)         "{% if True %}{{ a.b }}{% set a = 1 %}"
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 756)         "{% elif False %}{% set a = 2 %}"
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 757)         "{% else %}{% set a = 3 %}{% endif %}"
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 758)         "{{ a }}"
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 759)     )
+66587ce9 (Kevin Brown-Silva 2022-05-02 15:33:58 -0600 760)     assert tmpl.render(a={"b": 0}) == "01"
+[exit 0]
+
+$ git merge-base --is-ancestor 66587ce989e5a478e0bb165371fa2b9d42b7040f 15206881c006c79667fe5154fe80c01c65410679
+[exit 0]
+
+$ git show --stat --format=commit %H%nDate: %ad%nCommit: %cd%n%n%B 66587ce989e5a478e0bb165371fa2b9d42b7040f
+commit 66587ce989e5a478e0bb165371fa2b9d42b7040f
+Date: Mon May 2 15:33:58 2022 -0600
+Commit: Sat Dec 21 09:40:06 2024 -0800
+
+Fix bug where set would sometimes fail within if
+
+There was a bug that came as the result of an early optimization done
+within ID tracking that caused loading parameters to fail in a very
+specific and rare edge case. That edge case only occurred when the
+parameter was being set within all 3 standard branches of an if block,
+since the optimization would assume that the parameter was never being
+referenced and was only ever being set. This would cause the variable to
+be set to undefined.
+
+The fix for this was to remove the optimization and still continue to
+load in the parameter even if it is set in all 3 branches.
+
+
+ CHANGES.rst              |  3 +++
+ src/jinja2/idtracking.py | 17 +++++++----------
+ tests/test_regression.py | 10 ++++++++++
+ 3 files changed, 20 insertions(+), 10 deletions(-)
+[exit 0]
+
+$ git show --format= 66587ce989e5a478e0bb165371fa2b9d42b7040f -- src/jinja2/idtracking.py
+diff --git a/src/jinja2/idtracking.py b/src/jinja2/idtracking.py
+index cb4bccb..e6dd8cd 100644
+--- a/src/jinja2/idtracking.py
++++ b/src/jinja2/idtracking.py
+@@ -121,23 +121,20 @@ class Symbols:
+             self._define_ref(name, load=(VAR_LOAD_RESOLVE, name))
+ 
+     def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+-        stores: t.Dict[str, int] = {}
++        stores: t.Set[str] = set()
++
+         for branch in branch_symbols:
+-            for target in branch.stores:
+-                if target in self.stores:
+-                    continue
+-                stores[target] = stores.get(target, 0) + 1
++            stores.update(branch.stores)
++
++        stores.difference_update(self.stores)
+ 
+         for sym in branch_symbols:
+             self.refs.update(sym.refs)
+             self.loads.update(sym.loads)
+             self.stores.update(sym.stores)
+ 
+-        for name, branch_count in stores.items():
+-            if branch_count == len(branch_symbols):
+-                continue
+-
+-            target = self.find_ref(name)  # type: ignore
++        for name in stores:
++            target = self.find_ref(name)
+             assert target is not None, "should not happen"
+ 
+             if self.parent is not None:
+[exit 0]
+
+$ git show --format= 66587ce989e5a478e0bb165371fa2b9d42b7040f -- tests/test_regression.py
+diff --git a/tests/test_regression.py b/tests/test_regression.py
+index 10df2d1..93d72c5 100644
+--- a/tests/test_regression.py
++++ b/tests/test_regression.py
+@@ -750,6 +750,16 @@ End"""
+         assert tmpl.render() == "foo"
+ 
+ 
++def test_load_parameter_when_set_in_all_if_branches(env):
++    tmpl = env.from_string(
++        "{% if True %}{{ a.b }}{% set a = 1 %}"
++        "{% elif False %}{% set a = 2 %}"
++        "{% else %}{% set a = 3 %}{% endif %}"
++        "{{ a }}"
++    )
++    assert tmpl.render(a={"b": 0}) == "01"
++
++
+ @pytest.mark.parametrize("unicode_char", ["\N{FORM FEED}", "\x85"])
+ def test_unicode_whitespace(env, unicode_char):
+     content = "Lorem ipsum\n" + unicode_char + "\nMore text"
+[exit 0]
+
+$ git show 66587ce989e5a478e0bb165371fa2b9d42b7040f~1:src/jinja2/idtracking.py
+# lines 123-149
+    def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+        stores: t.Dict[str, int] = {}
+        for branch in branch_symbols:
+            for target in branch.stores:
+                if target in self.stores:
+                    continue
+                stores[target] = stores.get(target, 0) + 1
+
+        for sym in branch_symbols:
+            self.refs.update(sym.refs)
+            self.loads.update(sym.loads)
+            self.stores.update(sym.stores)
+
+        for name, branch_count in stores.items():
+            if branch_count == len(branch_symbols):
+                continue
+
+            target = self.find_ref(name)  # type: ignore
+            assert target is not None, "should not happen"
+
+            if self.parent is not None:
+                outer_target = self.parent.find_ref(name)
+                if outer_target is not None:
+                    self.loads[target] = (VAR_LOAD_ALIAS, outer_target)
+                    continue
+            self.loads[target] = (VAR_LOAD_RESOLVE, name)
+
+# lines 255-272
+    def visit_If(self, node: nodes.If, **kwargs: t.Any) -> None:
+        self.visit(node.test, **kwargs)
+        original_symbols = self.symbols
+
+        def inner_visit(nodes: t.Iterable[nodes.Node]) -> "Symbols":
+            self.symbols = rv = original_symbols.copy()
+
+            for subnode in nodes:
+                self.visit(subnode, **kwargs)
+
+            self.symbols = original_symbols
+            return rv
+
+        body_symbols = inner_visit(node.body)
+        elif_symbols = inner_visit(node.elif_)
+        else_symbols = inner_visit(node.else_ or ())
+        self.symbols.branch_update([body_symbols, elif_symbols, else_symbols])
+
+[exit 0]
+

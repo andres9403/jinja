@@ -1,0 +1,33 @@
+Installed 6 packages in 12ms
+jinja2 3.1.4 from /home/andresfel9403/.cache/uv/archive-v0/lvyW4DCzuAYbqg2w/lib/python3.11/site-packages/jinja2/__init__.py
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-8.3.4, pluggy-1.7.0 -- /home/andresfel9403/.cache/uv/builds-v0/.tmpjYpHkK/bin/python
+rootdir: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069
+configfile: pyproject.toml
+collecting ... collected 13 items
+
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_reporter_example PASSED [  7%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_minimal_if_else FAILED [ 15%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_minimal_if_elif_else PASSED [ 23%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_if_else_inside_for_loop FAILED [ 30%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-without-else] PASSED [ 38%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-elif-without-else] PASSED [ 46%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-branch-does-not-set] PASSED [ 53%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set] FAILED [ 61%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set] FAILED [ 69%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[set-before-if] PASSED [ 76%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_reporter_template_renders[something-1] PASSED [ 84%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_reporter_template_renders[something else-2] PASSED [ 92%]
+../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_reporter_template_renders[anything-3] PASSED [100%]
+
+=================================== FAILURES ===================================
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:40: AssertionError: assert {'a', 'x'} == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:59: AssertionError: assert {'seq', 'x'} == {'seq'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:106: AssertionError: assert set() == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:106: AssertionError: assert {'c', 'd'} == {'c', 'd', 'x'}
+=========================== short test summary info ============================
+FAILED ../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_minimal_if_else
+FAILED ../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_repro_if_else_inside_for_loop
+FAILED ../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set]
+FAILED ../home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set]
+========================= 4 failed, 9 passed in 0.05s ==========================

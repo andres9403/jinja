@@ -1,0 +1,94 @@
+
+==============================================================================
+1. Full revert of the fix in /tmp/hw3-2069-nonvacuity
+files differing from the candidate src/jinja2: ['idtracking.py']
+only in candidate: [] only in copy: []
+imported in copy: /tmp/hw3-2069-nonvacuity/src/jinja2/__init__.py
+FFFFFFFFFFF........................FFFFFFFFFFFF..................        [100%]
+=================================== FAILURES ===================================
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:39: AssertionError: assert {'control', 'output'} == {'control'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:45: AssertionError: assert {'x'} == set()
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:53: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:62: AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:71: AssertionError: assert {'a', 'b', 'c', 'x'} == {'a', 'b', 'c'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:80: AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:89: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:98: AssertionError: assert {'a', 'x', 'y'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:108: AssertionError: assert {'seq', 'x'} == {'seq'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:117: AssertionError: assert {'x'} == set()
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:126: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'seq', 'x'} == {'a', 'seq'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'c', 'd', 'x'} == {'c', 'd'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'b', 'x'} == {'a', 'b'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'b', 'c', 'x'} == {'a', 'b', 'c'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'seq', 'x'} == {'a', 'seq'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'x'} == {'a'}
+/tmp/hw3-2069-nonvacuity/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'seq', 'y'} == {'a', 'seq'}
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_repro_reporter_example - AssertionError...
+FAILED tests/test_issue_2069.py::test_repro_smallest_if_else_without_read - A...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_else - AssertionError:...
+FAILED tests/test_issue_2069.py::test_repro_minimal_if_elif_else - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_elif_elif_else - AssertionErro...
+FAILED tests/test_issue_2069.py::test_repro_nested_if_else_covers_all_paths
+FAILED tests/test_issue_2069.py::test_repro_block_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_tuple_set_in_both_branches - Asse...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_for_loop - Asserti...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_macro - AssertionE...
+FAILED tests/test_issue_2069.py::test_repro_if_else_inside_block - AssertionE...
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-with-frame] - Asse...
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-filter-frame] - As...
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-call-block-frame]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-set-block-frame]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-for-else-frame] - ...
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-elif-chain-in-macro]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-two-ifs-each-cover-all-paths]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-nested-if-in-elif-covers-all-paths]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-reads-in-branch-after-set]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-nested-scope-reads-after-set]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-filtered-set-block]
+FAILED tests/test_issue_2069.py::test_matrix_meta[positive-if-in-loop-in-if]
+23 failed, 42 passed in 0.10s
+failed by group: {'test_repro_reporter_example': 1, 'test_repro_smallest_if_else_without_read': 1, 'test_repro_minimal_if_else': 1, 'test_repro_minimal_if_elif_else': 1, 'test_repro_if_elif_elif_else': 1, 'test_repro_nested_if_else_covers_all_paths': 1, 'test_repro_block_set_in_both_branches': 1, 'test_repro_tuple_set_in_both_branches': 1, 'test_repro_if_else_inside_for_loop': 1, 'test_repro_if_else_inside_macro': 1, 'test_repro_if_else_inside_block': 1, 'test_matrix_meta[positive-*]': 12}
+
+==============================================================================
+2. Candidate with only _note_nested_loads disabled (in-process)
+imported: /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+...................FF.....FFF....................FFFF....FFFFF...        [100%]
+=================================== FAILURES ===================================
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:203: AssertionError: assert {'a', 'seq'} == {'a', 'seq', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:203: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:264: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:264: AssertionError: assert '1' == 'CTX1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:264: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:558: AssertionError: assert {'a', 'seq'} == {'a', 'seq', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:558: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:558: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:558: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:563: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:563: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:563: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:563: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:563: AssertionError: assert '1' == 'ctx1'
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[for-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[filter-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[for-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[filter-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[set-block-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_meta[near-miss-loop-reads-before-the-if]
+FAILED tests/test_issue_2069.py::test_matrix_meta[near-miss-macro-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_meta[near-miss-with-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_meta[near-miss-call-block-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_render[loop-reads-before-the-if]
+FAILED tests/test_issue_2069.py::test_matrix_render[macro-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_render[macro-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_render[with-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_matrix_render[call-block-in-branch-reads-before-set]
+14 failed, 51 passed in 0.08s
+failed by group: {'test_control_still_reported_when_context_is_used': 2, 'test_control_render_falls_back_to_context': 3, 'test_matrix_meta[near-*]': 4, 'test_matrix_render': 5}

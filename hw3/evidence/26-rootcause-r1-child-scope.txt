@@ -1,0 +1,101 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+==============================================================================
+Part A: complete input of the root-frame branch_update (self + 3 copies)
+R2 self =({'a': 'l_0_a'}, {'l_0_a': ('resolve', 'a')}, frozenset())
+   body =({'a': 'l_0_a', 'x': 'l_0_x'}, {'l_0_a': ('resolve', 'a'), 'l_0_x': ('undefined', None)}, frozenset({'x'}))
+   elif =({'a': 'l_0_a'}, {'l_0_a': ('resolve', 'a')}, frozenset())
+   else =({'a': 'l_0_a', 'x': 'l_0_x'}, {'l_0_a': ('resolve', 'a'), 'l_0_x': ('undefined', None)}, frozenset({'x'}))
+K2 self =({'a': 'l_0_a'}, {'l_0_a': ('resolve', 'a')}, frozenset())
+   body =({'a': 'l_0_a', 'x': 'l_0_x'}, {'l_0_a': ('resolve', 'a'), 'l_0_x': ('undefined', None)}, frozenset({'x'}))
+   elif =({'a': 'l_0_a'}, {'l_0_a': ('resolve', 'a')}, frozenset())
+   else =({'a': 'l_0_a', 'x': 'l_0_x'}, {'l_0_a': ('resolve', 'a'), 'l_0_x': ('undefined', None)}, frozenset({'x'}))
+R2 and K2 give branch_update identical input: True
+
+==============================================================================
+Part B: base behaviour
+R2 {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a', 'x']  render{'a': True, 'x': 'ctx'} -> '1'
+C1 {% if a %}{% set x = 1 %}{% endif %}{{ x }}
+   meta=['a', 'x']  render{'a': False, 'x': 'ctx'} -> 'ctx'
+K1 {% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a', 'seq', 'x']  render{'a': True, 'seq': [0], 'x': 'ctx'} -> 'ctx1'
+K2 {% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a', 'x']  render{'a': True, 'x': 'ctx'} -> 'CTX1'
+K3 {% if a %}{% set y %}{{ x }}{% endset %}{% set x = 1 %}{{ y }}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a', 'x', 'y']  render{'a': True, 'x': 'ctx'} -> 'ctx1'
+P6 {% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{{ x }}
+   meta=['seq']  render{'seq': [0], 'x': 'ctx'} -> '1'
+R5 for: meta=['seq', 'x']
+S6 macro: meta=['x']
+S7 block: meta=['a', 'x']
+P1 with: meta=['a', 'x']
+P2 filter: meta=['a', 'x']
+P3 call: meta=['a', 'x']
+P4 set-block: meta=['a', 'x']
+M1 for-else: meta=['a', 'seq', 'x']
+
+==============================================================================
+Part C: base merge WITHOUT the fix-up loop (diagnostic ablation)
+R2 {% if a %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a']  render{'a': True, 'x': 'ctx'} -> '1'
+C1 {% if a %}{% set x = 1 %}{% endif %}{{ x }}
+   meta=['a']  render{'a': False, 'x': 'ctx'} -> ''
+K1 {% if a %}{% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a', 'seq']  render{'a': True, 'seq': [0], 'x': 'ctx'} -> '1'
+K2 {% if a %}{% filter upper %}{{ x }}{% endfilter %}{% set x = 1 %}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a']  render{'a': True, 'x': 'ctx'} -> '1'
+K3 {% if a %}{% set y %}{{ x }}{% endset %}{% set x = 1 %}{{ y }}{% else %}{% set x = 2 %}{% endif %}{{ x }}
+   meta=['a']  render{'a': True, 'x': 'ctx'} -> '1'
+P6 {% for i in seq %}{{ x }}{% endfor %}{% set x = 1 %}{{ x }}
+   meta=['seq']  render{'seq': [0], 'x': 'ctx'} -> '1'
+R5 for: meta=['seq']
+S6 macro: meta=[]
+S7 block: meta=['a']
+P1 with: meta=['a']
+P2 filter: meta=['a']
+P3 call: meta=['a']
+P4 set-block: meta=['a']
+M1 for-else: meta=['a', 'seq']
+
+Part C (cont.): tests/test_issue_2069.py under the ablation
+...........FFFFFFFFFF.FFFFFFF...                                         [100%]
+=================================== FAILURES ===================================
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a', 'b'} == {'a', 'b', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a', 'b'} == {'a', 'b', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a', 'b', 'c'} == {'a', 'b', 'c', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a', 'b'} == {'a', 'b', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert set() == {'a'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'c', 'd'} == {'c', 'd', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a', 'seq'} == {'a', 'seq', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:201: AssertionError: assert {'a'} == {'a', 'x'}
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '' == 'ctx'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '' == 'ctx'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '2' == 'ctx2'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '3' == '2'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '1' == 'ctx1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '1' == 'CTX1'
+/home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/tests/test_issue_2069.py:262: AssertionError: assert '1' == 'ctx1'
+=========================== short test summary info ============================
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-without-else]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-elif-without-else]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-branch-does-not-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[second-elif-does-not-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[nested-if-does-not-cover-all-paths]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[if-body-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-body-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[elif-test-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[for-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_still_reported_when_context_is_used[filter-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[second-elif-does-not-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[nested-if-does-not-cover-all-paths]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-body-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[elif-test-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[for-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[filter-body-in-branch-reads-before-set]
+FAILED tests/test_issue_2069.py::test_control_render_falls_back_to_context[set-block-in-branch-reads-before-set]
+17 failed, 15 passed in 0.08s
+pytest exit code under ablation: 1

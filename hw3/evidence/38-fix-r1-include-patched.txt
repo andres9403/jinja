@@ -1,0 +1,26 @@
+jinja2: 3.1.6 from /home/andresfel9403/.local/share/gh-pr-pipeline/worktrees/andres9403/jinja/issue-2069/src/jinja2/__init__.py
+python: 3.11.13
+
+inc: {% if a %}{% include 'inc.html' %}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['a']
+   meta of the no-if form "{% include 'inc.html' %}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '<X>p'
+   render{'a': True} -> '<>p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
+
+imp: {% if a %}{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['L', 'a']
+   meta of the no-if form "{% import 'lib.html' as L with context %}{{ L.show() }}{{ L.libv }}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '[X]Xp'
+   render{'a': True} -> '[]p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
+
+from: {% if a %}{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{% else %}{% set x = 'q' %}{% endif %}{{ x }}
+   meta: ['a', 'show']
+   meta of the no-if form "{% from 'lib.html' import show with context %}{{ show() }}{% set x = 'p' %}{{ x }}": []
+   render{'a': True, 'x': 'X'} -> '[X]p'
+   render{'a': True} -> '[]p'
+   render{'a': False, 'x': 'X'} -> 'q'
+   render{'a': False} -> 'q'
